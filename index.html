@@ -1,0 +1,3536 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#003E51">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<title>Registro de Campo</title>
+
+<style>
+
+:root{
+  --primario:#003E51;        /* relleno de boton principal, cabecera */
+  --rojo:#F93822;            /* borrar, error, limite */
+  --naranja:#FF6900;         /* aviso, estado intermedio */
+  --gris-calido:#746660;     /* texto secundario */
+  --azul-medio:#007FA3;      /* acento de lo que se pulsa */
+  --azul-claro:#9BCBEB;      /* acento en tema oscuro */
+  --azul-palido:#B8DDE1;     /* cabeceras de grupo */
+  --gris-tenue:#A8A99E;      /* texto tenue */
+  --gris-perla:#D0D3D4;      /* bordes */
+  --marron:#63513D;          /* dato adicional */
+  --verde-hecho:#2E7D32;     /* FUERA DE PALETA, con motivo: el manual no tiene
+                                verde y aqui hace falta un "leido / guardado"
+                                que no se confunda con el naranja de aviso ni
+                                con el rojo de error. Es el unico. */
+
+  --tinte-cabecera:#eef3f5;
+  --tinte-aviso:#fff2e8;     --texto-aviso:#8a3b00;
+  --tinte-error:#fdeceb;     --texto-error:#8a1a0f;
+  --tinte-hecho:#e8f2e9;     --texto-hecho:#1f5c22;
+
+  --fondo:#ffffff;
+  --panel:#f6f8f9;
+  --panel-hundido:#eceff1;
+  --texto:#17222a;
+  --texto-suave:var(--gris-calido);
+  --borde:var(--gris-perla);
+  --acento:var(--azul-medio);        /* lo que se pulsa */
+  --acento-fondo:var(--primario);    /* relleno del boton principal */
+  --sobre-acento:#ffffff;
+  --sombra:0 1px 3px rgba(0,0,0,.14);
+
+  --r:10px;
+}
+[data-tema="oscuro"]{
+  --tinte-cabecera:#1c262d;
+  --tinte-aviso:#3a2510;     --texto-aviso:#ffb570;
+  --tinte-error:#3a1613;     --texto-error:#ff9d94;
+  --tinte-hecho:#123018;     --texto-hecho:#7fd18a;
+  --fondo:#0e1418;
+  --panel:#161f25;
+  --panel-hundido:#1e2830;
+  --texto:#e8eef1;
+  --texto-suave:#a9b6bd;
+  --borde:#2c3941;
+  --acento:var(--azul-claro);
+  --acento-fondo:var(--azul-medio);
+  --sobre-acento:#ffffff;
+  --sombra:0 1px 3px rgba(0,0,0,.45);
+}
+
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--fondo);
+  color:var(--texto);
+  font-family:"Segoe UI",Calibri,Arial,sans-serif;
+  font-size:16px;line-height:1.4;
+  -webkit-text-size-adjust:100%;
+  overscroll-behavior:none;
+}
+.app{
+  display:flex;flex-direction:column;
+  height:100dvh;max-width:760px;margin:0 auto;
+  background:var(--fondo);
+}
+h1,h2,h3{margin:0;text-wrap:balance}
+button{font-family:inherit;font-size:1rem}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--acento);outline-offset:2px;
+}
+.mono{font-family:Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums}
+.oculto{display:none !important}
+
+.cabecera{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));
+  background:var(--acento-fondo);color:#fff;
+}
+.cabecera .titulo{font-size:.95rem;font-weight:600;line-height:1.15;flex:1;min-width:0}
+.cabecera .titulo small{display:block;font-weight:400;font-size:.72rem;opacity:.85;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cabecera button{
+  background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:var(--r);
+  padding:8px 10px;cursor:pointer;font-size:.8rem;white-space:nowrap;
+}
+.cabecera button:active{background:rgba(255,255,255,.3)}
+
+.pasos{display:flex;gap:2px;background:var(--borde)}
+.pasos div{
+  flex:1;text-align:center;padding:5px 2px;background:var(--panel);
+  font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;color:var(--texto-suave);
+}
+.pasos div.activo{background:var(--tinte-cabecera);color:var(--acento);font-weight:700}
+.pasos div.hecho{color:var(--verde-hecho)}
+
+.vista{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.pantalla{display:none;padding:14px;gap:14px;flex-direction:column}
+.pantalla.visible{display:flex}
+.bloque{background:var(--panel);border:1px solid var(--borde);border-radius:var(--r);padding:12px}
+.bloque > h2{
+  font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--primario);margin-bottom:8px;
+}
+[data-tema="oscuro"] .bloque > h2{color:var(--azul-claro)}
+
+.barra{
+  display:flex;gap:8px;padding:10px 12px;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom));
+  background:var(--panel);border-top:1px solid var(--borde);
+}
+.btn{
+  flex:1;min-height:56px;border:1px solid var(--borde);border-radius:var(--r);
+  background:var(--fondo);color:var(--texto);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font-weight:600;padding:8px 12px;
+}
+.btn:active{transform:translateY(1px)}
+.btn.principal{background:var(--acento-fondo);color:var(--sobre-acento);border-color:transparent;font-size:1.05rem}
+.btn.peligro{color:var(--rojo);border-color:var(--rojo)}
+.btn.hecho{background:var(--verde-hecho);color:#fff;border-color:transparent;font-size:1.05rem}
+.btn.plano{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.estrecho{flex:0 0 auto;min-width:64px}
+
+.camara{
+  position:relative;background:#000;border-radius:var(--r);overflow:hidden;
+  aspect-ratio:3/4;width:100%;
+}
+.camara video{width:100%;height:100%;object-fit:cover;display:block}
+.marco{
+  position:absolute;inset:20% 8%;border:2px solid var(--azul-claro);border-radius:8px;
+  box-shadow:0 0 0 2000px rgba(0,0,0,.25);pointer-events:none;
+}
+.marco.leyendo{border-color:var(--verde-hecho)}
+.aviso-camara{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:20px;text-align:center;color:#fff;font-size:.9rem;background:#000;
+}
+.linterna{
+  position:absolute;right:10px;bottom:10px;border:0;border-radius:50%;
+  width:52px;height:52px;background:rgba(0,0,0,.55);color:#fff;font-size:1.4rem;cursor:pointer;
+}
+.linterna.encendida{background:var(--naranja)}
+
+.disparador{
+  width:78px;height:78px;border-radius:50%;flex:0 0 auto;
+  background:var(--fondo);border:5px solid var(--acento-fondo);cursor:pointer;
+  font-size:1.6rem;color:var(--acento-fondo);
+}
+.disparador:active{background:var(--panel-hundido)}
+
+.dato{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--borde)}
+.dato:last-child{border-bottom:0}
+.dato .clave{color:var(--texto-suave);font-size:.85rem}
+.dato .valor{font-weight:600;text-align:right;word-break:break-all}
+.serie-grande{
+  font-family:Consolas,"Courier New",monospace;font-size:1.55rem;font-weight:700;
+  letter-spacing:.02em;word-break:break-all;color:var(--acento);
+}
+.pildora{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 9px;border-radius:999px;font-size:.75rem;font-weight:600;
+  background:var(--panel-hundido);color:var(--texto-suave);
+}
+.pildora.ok{background:var(--tinte-hecho);color:var(--texto-hecho)}
+.pildora.aviso{background:var(--tinte-aviso);color:var(--texto-aviso)}
+.pildora.error{background:var(--tinte-error);color:var(--texto-error)}
+.nota-aviso{background:var(--tinte-aviso);color:var(--texto-aviso);border-radius:var(--r);padding:10px 12px;font-size:.88rem}
+.nota-error{background:var(--tinte-error);color:var(--texto-error);border-radius:var(--r);padding:10px 12px;font-size:.88rem}
+
+label.campo{display:block;margin-bottom:12px}
+label.campo > span{display:block;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--texto-suave);margin-bottom:4px}
+input[type=text],textarea,select{
+  width:100%;padding:12px;font-size:1.05rem;font-family:inherit;
+  border:1px solid var(--borde);border-radius:var(--r);
+  background:var(--fondo);color:var(--texto);
+}
+input.dato-codigo{font-family:Consolas,"Courier New",monospace;text-transform:uppercase}
+.fila-campo{display:flex;gap:5px;align-items:stretch}
+.fila-campo input{flex:1;min-width:0;text-align:center;padding:12px 4px}
+.paso-valor{
+  flex:0 0 auto;width:42px;border:1px solid var(--borde);border-radius:var(--r);
+  background:var(--fondo);color:var(--acento);font-weight:700;font-size:1.35rem;
+  line-height:1;cursor:pointer;padding:0;
+}
+.paso-valor:active{background:var(--panel-hundido)}
+.recientes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.recientes button{
+  border:1px solid var(--borde);background:var(--panel-hundido);color:var(--texto);
+  border-radius:999px;padding:6px 12px;font-size:.85rem;cursor:pointer;
+  font-family:Consolas,"Courier New",monospace;
+}
+.recientes button:active{background:var(--azul-palido)}
+
+.tira-modulo{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:var(--tinte-cabecera);border-radius:var(--r);padding:8px 12px;
+}
+.tira-modulo .serie{font-weight:700;font-size:1.02rem;color:var(--acento);word-break:break-all}
+.tira-modulo #sitio-marcas{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tira-modulo #fotos-sitio{margin-left:auto;color:var(--texto-suave);font-size:.9rem}
+
+.rejilla-campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rejilla-campos label.campo{margin-bottom:0}
+.rejilla-campos .recientes button{padding:5px 9px;font-size:.8rem}
+.plegable{border:1px solid var(--borde);border-radius:var(--r);background:var(--panel);padding:0 12px}
+.plegable summary{padding:10px 0;cursor:pointer;font-size:.85rem;color:var(--acento);font-weight:600}
+.plegable[open] summary{border-bottom:1px solid var(--borde);margin-bottom:6px}
+.plegable > div{padding-bottom:10px}
+.abc{
+  border:1px solid var(--borde);background:var(--fondo);color:var(--texto-suave);
+  border-radius:999px;padding:5px 10px;font-size:.75rem;cursor:pointer;font-family:inherit;
+}
+
+.casuisticas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.casuisticas button{
+  min-height:82px;border:2px solid var(--borde);border-radius:var(--r);
+  background:var(--fondo);color:var(--texto);cursor:pointer;
+  font-size:1.02rem;font-weight:600;padding:10px;line-height:1.25;
+}
+.casuisticas button:active{transform:translateY(1px)}
+.casuisticas button.ultima{border-color:var(--acento);box-shadow:inset 0 0 0 1px var(--acento)}
+.casuisticas button .marca{
+  display:block;font-size:.68rem;font-weight:400;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--acento);margin-top:4px;
+}
+.tira-tipo{
+  display:flex;align-items:center;gap:10px;justify-content:space-between;
+  background:var(--tinte-cabecera);border-radius:var(--r);padding:8px 12px;
+}
+.tira-tipo b{font-size:1rem}
+.tira-tipo button{
+  border:1px solid var(--borde);background:var(--fondo);color:var(--acento);
+  border-radius:var(--r);padding:6px 12px;cursor:pointer;font-size:.85rem;font-weight:600;
+}
+
+.hueco-camara{position:relative}
+#p-fotos{height:100%}
+#p-fotos .hueco-camara{flex:1;min-height:120px;display:flex}
+#p-fotos .camara{aspect-ratio:auto;flex:1;min-height:0}
+#p-fotos > .btn, #p-fotos > label.campo{flex:0 0 auto}
+.miniaturas{
+  position:absolute;left:0;right:0;bottom:8px;z-index:5;
+  display:flex;gap:8px;overflow-x:auto;padding:8px 10px;
+  scrollbar-width:none;
+}
+.miniaturas::-webkit-scrollbar{display:none}
+.miniatura{position:relative;flex:0 0 auto}
+.miniatura img{width:68px;height:68px;object-fit:cover;border-radius:8px;
+  border:2px solid rgba(255,255,255,.85);display:block;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.miniatura .quitar{
+  position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;
+  border:0;background:var(--rojo);color:#fff;font-size:.8rem;cursor:pointer;line-height:1;
+}
+.miniatura .indice{
+  position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;
+  font-size:.7rem;padding:1px 5px;border-radius:4px;
+}
+
+.lista{display:flex;flex-direction:column;gap:8px}
+.tarjeta{
+  border:1px solid var(--borde);border-radius:var(--r);padding:12px;background:var(--fondo);
+  display:flex;gap:10px;align-items:center;text-align:left;width:100%;cursor:pointer;color:var(--texto);
+}
+.tarjeta.activa{border-color:var(--acento);border-width:2px;background:var(--tinte-cabecera)}
+.tarjeta .cuerpo{flex:1;min-width:0}
+.tarjeta .nombre{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tarjeta .detalle{font-size:.8rem;color:var(--texto-suave)}
+.tabla-envoltura{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--borde);text-align:left;white-space:nowrap}
+th{background:var(--tinte-cabecera);color:var(--primario);font-size:.72rem;
+  letter-spacing:.06em;text-transform:uppercase}
+[data-tema="oscuro"] th{color:var(--azul-claro)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+
+.velo{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;
+  align-items:center;justify-content:center;padding:16px;z-index:50;
+}
+.velo.visible{display:flex}
+.modal{
+  background:var(--fondo);border-radius:var(--r);max-width:560px;width:100%;
+  max-height:86dvh;overflow-y:auto;padding:16px;box-shadow:var(--sombra);
+}
+.modal h2{font-size:1.05rem;margin-bottom:10px;color:var(--primario)}
+[data-tema="oscuro"] .modal h2{color:var(--azul-claro)}
+.modal .botones{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.aviso-flotante{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:96px;
+  background:var(--primario);color:#fff;padding:10px 18px;border-radius:999px;
+  font-size:.9rem;z-index:60;box-shadow:var(--sombra);max-width:90vw;text-align:center;
+}
+.progreso{height:8px;background:var(--panel-hundido);border-radius:999px;overflow:hidden}
+.progreso > div{height:100%;background:var(--acento);width:0%;transition:width .2s}
+.pie{font-size:.75rem;color:var(--texto-suave);text-align:center;padding:4px 12px 10px}
+pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;font-size:.78rem;
+  background:var(--panel-hundido);padding:10px;border-radius:var(--r);max-height:50dvh;overflow:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+
+.nav{display:flex;background:var(--panel-hundido);border-bottom:1px solid var(--borde)}
+.nav button{
+  flex:1;background:none;border:0;border-bottom:3px solid transparent;
+  padding:9px 2px 7px;cursor:pointer;color:var(--texto-suave);
+  font-size:.74rem;letter-spacing:.02em;line-height:1.1;
+}
+.nav button .cuenta{
+  display:inline-block;min-width:17px;padding:0 4px;margin-left:3px;
+  border-radius:9px;background:var(--gris-tenue);color:#fff;
+  font-size:.64rem;font-weight:700;vertical-align:1px;
+}
+.nav button.activo{color:var(--acento);font-weight:700;border-bottom-color:var(--acento)}
+.nav button.activo .cuenta{background:var(--acento)}
+.nav button:disabled{opacity:.38;cursor:default}
+.nav button:disabled .cuenta{display:none}
+
+.registro{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  background:var(--panel);border:1px solid var(--borde);border-radius:var(--r);
+  padding:9px 10px;cursor:pointer;color:inherit;font-size:.9rem;
+}
+.registro:active{background:var(--panel-hundido)}
+.registro .orden{
+  flex:0 0 auto;min-width:26px;height:26px;border-radius:50%;
+  background:var(--panel-hundido);color:var(--texto-suave);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.72rem;font-weight:700;font-variant-numeric:tabular-nums;
+}
+.registro .cuerpo{flex:1;min-width:0}
+.registro .principal{
+  font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-family:Consolas,"Courier New",monospace;
+}
+.registro .secundario{
+  font-size:.76rem;color:var(--texto-suave);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.registro .fotos-cuenta{flex:0 0 auto;font-size:.74rem;color:var(--texto-suave)}
+.registro.exportado .orden{background:var(--tinte-hecho);color:var(--texto-hecho)}
+.lista-registros{display:flex;flex-direction:column;gap:6px}
+.buscador{
+  width:100%;padding:10px 12px;font-size:1rem;
+  border:1px solid var(--borde);border-radius:var(--r);
+  background:var(--fondo);color:var(--texto);
+}
+
+.grupos{display:flex;gap:6px;flex-wrap:wrap}
+.grupos button{
+  flex:1 1 auto;min-width:92px;padding:9px 10px;cursor:pointer;
+  background:var(--panel);color:var(--texto);
+  border:2px solid var(--borde);border-radius:var(--r);
+  font-size:.86rem;font-weight:600;
+}
+.grupos button.activo{
+  background:var(--tinte-cabecera);border-color:var(--acento);color:var(--acento);
+}
+.grupos button .cuenta{
+  display:block;font-size:.72rem;font-weight:400;color:var(--texto-suave);
+}
+.grupos button.activo .cuenta{color:var(--acento)}
+
+.campo-dato{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
+.campo-dato label{font-size:.78rem;color:var(--texto-suave)}
+.campo-dato .conunidad{display:flex;align-items:center;gap:8px}
+.campo-dato input{
+  flex:1;min-width:0;padding:11px 12px;font-size:1.05rem;
+  border:1px solid var(--borde);border-radius:var(--r);
+  background:var(--fondo);color:var(--texto);
+}
+.campo-dato .unidad{
+  flex:0 0 auto;font-size:.88rem;color:var(--texto-suave);
+  font-family:Consolas,"Courier New",monospace;
+}
+
+.plantillas{display:flex;flex-direction:column;gap:8px}
+.plantillas button{
+  text-align:left;padding:11px 12px;cursor:pointer;color:inherit;
+  background:var(--panel);border:2px solid var(--borde);border-radius:var(--r);
+}
+.plantillas button.activo{background:var(--tinte-cabecera);border-color:var(--acento)}
+.plantillas .nombre{font-weight:700;font-size:.95rem}
+.plantillas .activo .nombre{color:var(--acento)}
+.plantillas .que{font-size:.78rem;color:var(--texto-suave);margin-top:2px}
+
+.pasos div.saltado{opacity:.4;text-decoration:line-through}
+
+.modal h3{font-size:1.05rem;margin-bottom:10px;color:var(--primario)}
+[data-tema="oscuro"] .modal h3{color:var(--azul-claro)}
+
+.campo-check{display:flex;align-items:flex-start;gap:10px;margin:8px 0;cursor:pointer}
+.campo-check input{width:auto;flex:0 0 auto;margin-top:3px}
+.campo-check span{font-size:.88rem;color:var(--texto)}
+.bloque > h2 label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.bloque > h2 input{width:auto;margin:0}
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="cabecera">
+    <div class="titulo" id="cab-titulo" role="button" tabindex="0">
+      Registro de Campo
+      <small id="cab-contexto">Sin proyecto abierto</small>
+    </div>
+    <button type="button" id="bt-ajustes" title="Ajustes de este móvil">Ajustes</button>
+  </header>
+
+  <!-- Los cuatro destinos, siempre en el mismo sitio y siempre a la vista. -->
+  <nav class="nav" id="nav">
+    <button type="button" id="n-capturar">Capturar</button>
+    <button type="button" id="n-registros">Registros<span class="cuenta" id="n-cuenta">0</span></button>
+    <button type="button" id="n-exportar">Exportar</button>
+    <button type="button" id="n-proyecto">Proyecto</button>
+  </nav>
+
+  <div class="pasos" id="pasos"></div>
+
+  <main class="vista" id="vista">
+
+    <!-- ============ CAPTURAR · paso: clasificación ============ -->
+    <section class="pantalla" id="p-tipo">
+      <div class="bloque">
+        <h2 id="tipo-pregunta">Clasificación</h2>
+        <div class="casuisticas" id="botones-casuistica"></div>
+      </div>
+      <div class="bloque" id="bloque-ultimo-tipo" hidden>
+        <h2>Último registro guardado</h2>
+        <div id="ficha-ultimo-tipo"></div>
+      </div>
+    </section>
+
+    <!-- ============ CAPTURAR · paso: número de serie ============ -->
+    <section class="pantalla" id="p-serie">
+      <div id="tira-casuistica" class="oculto"></div>
+      <div id="hueco-camara-escaner"></div>
+      <div id="estado-lector"></div>
+      <div class="bloque" id="bloque-ultimo" hidden>
+        <h2>Último registro guardado</h2>
+        <div id="ficha-ultimo"></div>
+      </div>
+    </section>
+
+    <!-- ============ CAPTURAR · paso: localización ============ -->
+    <section class="pantalla" id="p-sitio">
+      <div class="tira-modulo">
+        <span class="serie mono" id="sitio-serie"></span>
+        <span id="sitio-marcas"></span>
+      </div>
+      <div id="sitio-avisos"></div>
+      <div class="bloque">
+        <h2 id="sitio-titulo">Localización</h2>
+        <div id="campos-sitio" class="rejilla-campos"></div>
+        <div class="dato" style="border-top:1px solid var(--borde);margin-top:6px;padding-top:8px">
+          <span class="clave">Código que se guardará</span>
+          <span class="valor mono" id="sitio-codigo">—</span>
+        </div>
+      </div>
+      <details class="plegable">
+        <summary>Ver coordenadas GPS</summary>
+        <div id="ficha-gps"></div>
+      </details>
+    </section>
+
+    <!-- ============ CAPTURAR · paso: datos ============ -->
+    <section class="pantalla" id="p-datos">
+      <div class="tira-modulo">
+        <span class="serie mono" id="datos-serie"></span>
+        <span class="mono" id="datos-sitio"></span>
+      </div>
+      <div class="bloque">
+        <h2>Datos de este registro</h2>
+        <div id="campos-datos"></div>
+      </div>
+    </section>
+
+    <!-- ============ CAPTURAR · paso: fotos ============ -->
+    <section class="pantalla" id="p-fotos">
+      <div class="tira-modulo">
+        <span class="serie mono" id="fotos-serie"></span>
+        <span class="mono" id="fotos-sitio"></span>
+      </div>
+      <div class="grupos oculto" id="grupos-foto"></div>
+      <div id="hueco-camara-fotos" class="hueco-camara">
+        <div class="miniaturas oculto" id="miniaturas"></div>
+      </div>
+      <button type="button" class="btn plano" id="bt-nota">Añadir nota</button>
+      <label class="campo oculto" id="campo-nota">
+        <span>Nota (opcional)</span>
+        <input type="text" id="nota-modulo" placeholder="Rotura en esquina, conector suelto…" autocomplete="off">
+      </label>
+    </section>
+
+    <!-- ============ REGISTROS ============ -->
+    <section class="pantalla" id="p-registros">
+      <input type="search" class="buscador" id="buscar-registro"
+             placeholder="Buscar por serie, localización o clasificación" autocomplete="off">
+      <div id="resumen-registros"></div>
+      <div class="lista-registros" id="lista-registros"></div>
+    </section>
+
+    <!-- ============ EXPORTAR ============ -->
+    <section class="pantalla" id="p-exportar">
+      <div class="bloque">
+        <h2>Resumen del proyecto</h2>
+        <div id="ficha-exportar"></div>
+      </div>
+      <div class="bloque">
+        <h2>Qué se descarga</h2>
+        <p style="margin:.2em 0 .8em;font-size:.88rem;color:var(--texto-suave)">
+          Un ZIP por proyecto con el Excel, el CSV, el KML para el mapa y la carpeta de fotos.
+          Si pesa más de lo que aguanta el móvil de una vez, se parte en varios ZIP numerados.
+        </p>
+        <div id="lista-export"></div>
+        <button type="button" class="btn plano" id="bt-borrar-fotos" style="margin-top:8px">
+          Liberar espacio: borrar las fotos ya exportadas
+        </button>
+        <div class="progreso" id="progreso-export" hidden><div></div></div>
+        <div id="mensaje-export" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- ============ PROYECTO ============ -->
+    <section class="pantalla" id="p-proyecto">
+      <div class="bloque">
+        <h2>Proyecto abierto</h2>
+        <div id="ficha-proyecto"></div>
+      </div>
+      <div class="bloque">
+        <h2>Todos los proyectos</h2>
+        <div class="lista" id="lista-proyectos"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="barra oculto" id="b-tipo">
+    <button type="button" class="btn plano" id="bt-tipo-saltar">Sin clasificar</button>
+  </footer>
+  <footer class="barra oculto" id="b-serie">
+    <button type="button" class="btn plano" id="bt-manual">Escribir a mano</button>
+    <button type="button" class="btn plano oculto" id="bt-serie-saltar">Sin serie</button>
+  </footer>
+  <footer class="barra oculto" id="b-sitio">
+    <button type="button" class="btn plano" id="bt-sitio-atras">Atrás</button>
+    <button type="button" class="btn principal" id="bt-sitio-seguir">Continuar</button>
+  </footer>
+  <footer class="barra oculto" id="b-datos">
+    <button type="button" class="btn plano" id="bt-datos-atras">Atrás</button>
+    <button type="button" class="btn principal" id="bt-datos-seguir">Continuar</button>
+  </footer>
+  <footer class="barra oculto" id="b-fotos">
+    <button type="button" class="btn peligro estrecho" id="bt-fotos-descartar" title="Descartar">Descartar</button>
+    <button type="button" class="disparador" id="bt-disparar" title="Hacer foto">&#9673;</button>
+    <button type="button" class="btn hecho" id="bt-terminar">Terminar</button>
+  </footer>
+  <footer class="barra oculto" id="b-registros">
+    <button type="button" class="btn principal" id="bt-registros-capturar">Capturar otro</button>
+  </footer>
+  <footer class="barra oculto" id="b-exportar">
+    <button type="button" class="btn principal" id="bt-export-zip">Descargar ZIP</button>
+  </footer>
+  <footer class="barra oculto" id="b-proyecto">
+    <button type="button" class="btn plano" id="bt-nuevo-proyecto">Nuevo proyecto</button>
+    <button type="button" class="btn principal" id="bt-proyecto-capturar">Capturar</button>
+  </footer>
+
+  <div class="pie" id="pie-version"></div>
+</div>
+
+<!-- ============ CAMARA (una sola, se mueve entre pantallas) ============ -->
+<div class="camara" id="camara" hidden>
+  <video id="video" playsinline autoplay muted></video>
+  <div class="marco" id="marco"></div>
+  <button type="button" class="linterna oculto" id="bt-linterna" title="Linterna">&#9728;</button>
+  <div class="aviso-camara oculto" id="aviso-camara"></div>
+</div>
+
+<div class="aviso-flotante oculto" id="aviso"></div>
+
+<!-- ============ VELO: teclear el codigo a mano ============ -->
+<div class="velo oculto" id="velo-manual">
+  <div class="modal">
+    <h3>Teclear el número de serie</h3>
+    <p style="font-size:.88rem;color:var(--texto-suave);margin:.2em 0 .8em">
+      Para etiquetas rotas, sucias o que el lector no coge. Queda marcado en el Excel como
+      lectura manual.
+    </p>
+    <label class="campo">
+      <span>Número de serie</span>
+      <input type="text" class="dato-codigo" id="manual-serie" autocomplete="off"
+             autocapitalize="characters" spellcheck="false">
+    </label>
+    <div class="botones">
+      <button type="button" class="btn plano" data-cerrar="velo-manual">Cancelar</button>
+      <button type="button" class="btn principal" id="bt-manual-ok">Continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VELO: acerca de ============ -->
+<div class="velo oculto" id="velo-acerca">
+  <div class="modal">
+    <h3>Acerca de</h3>
+    <div id="texto-acerca"></div>
+    <div class="botones">
+      <button type="button" class="btn principal" data-cerrar="velo-acerca">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VELO: nuevo proyecto ============ -->
+<div class="velo oculto" id="velo-nuevo">
+  <div class="modal">
+    <h3>Nuevo proyecto</h3>
+
+    <label class="campo">
+      <span>Nombre del proyecto</span>
+      <input type="text" id="np-nombre" placeholder="Ej. Parque_Norte_Bloque_3" autocomplete="off">
+    </label>
+
+    <div class="bloque">
+      <h2>¿Qué trabajo es?</h2>
+      <p style="margin:0 0 8px;font-size:.8rem;color:var(--texto-suave)">
+        Elige una plantilla y luego ajusta lo que haga falta. Lo que decidas aquí es lo
+        que verá el técnico en campo: todo lo que apagues deja de salirle.
+      </p>
+      <div class="plantillas" id="np-plantillas"></div>
+    </div>
+
+    <div class="bloque">
+      <h2><label><input type="checkbox" id="np-usa-tipo"> Paso de clasificación</label></h2>
+      <label class="campo">
+        <span>Cómo se llama</span>
+        <input type="text" id="np-etiqueta-tipo" placeholder="Defecto" autocomplete="off">
+      </label>
+      <label class="campo">
+        <span>Opciones, una por línea (máximo 6)</span>
+        <textarea id="np-casuisticas" rows="4" placeholder="Vidrio roto&#10;Célula quemada"></textarea>
+      </label>
+    </div>
+
+    <div class="bloque">
+      <h2><label><input type="checkbox" id="np-usa-serie"> Número de serie</label></h2>
+      <label class="campo">
+        <span>Cómo se llama</span>
+        <input type="text" id="np-etiqueta-serie" placeholder="N. de serie" autocomplete="off">
+      </label>
+      <label class="campo-check">
+        <input type="checkbox" id="np-serie-opcional">
+        <span>Permitir registros sin número de serie (un palé, un contenedor entero)</span>
+      </label>
+    </div>
+
+    <div class="bloque">
+      <h2><label><input type="checkbox" id="np-usa-sitio"> Localización</label></h2>
+      <label class="campo">
+        <span>Cómo se llama</span>
+        <input type="text" id="np-etiqueta-sitio" placeholder="Localización" autocomplete="off">
+      </label>
+      <label class="campo">
+        <span>Campos, uno por línea</span>
+        <textarea id="np-campos" rows="4"></textarea>
+      </label>
+      <label class="campo-check">
+        <input type="checkbox" id="np-iniciales" checked>
+        <span>Poner la inicial del campo delante del número (Z1-M12)</span>
+      </label>
+      <div class="dato"><span class="clave">Quedará así</span>
+        <span class="valor mono" id="np-ejemplo">—</span></div>
+      <div class="nota-aviso" id="np-aviso-iniciales" hidden></div>
+    </div>
+
+    <div class="bloque">
+      <h2>Datos que se apuntan en cada registro</h2>
+      <label class="campo">
+        <span>Uno por línea. Si lleva unidad, detrás de una barra: <code>Potencia medida | W</code></span>
+        <textarea id="np-datos" rows="3" placeholder="Potencia medida | W&#10;N. de sello"></textarea>
+      </label>
+    </div>
+
+    <div class="bloque">
+      <h2>Grupos de foto</h2>
+      <label class="campo">
+        <span>Uno por línea. Vacío = todas las fotos van juntas, como siempre.</span>
+        <textarea id="np-grupos" rows="2" placeholder="Antes&#10;Después"></textarea>
+      </label>
+    </div>
+
+    <div class="botones">
+      <button type="button" class="btn plano" id="bt-cancelar-nuevo">Cancelar</button>
+      <button type="button" class="btn principal" id="bt-crear">Crear proyecto</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VELO: ver / corregir un registro ============ -->
+<div class="velo oculto" id="velo-registro">
+  <div class="modal">
+    <h3 id="vr-titulo">Registro</h3>
+    <div id="vr-cuerpo"></div>
+    <div class="botones">
+      <button type="button" class="btn peligro" id="bt-borrar-registro">Borrar</button>
+      <button type="button" class="btn plano" id="bt-cerrar-registro">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VELO: ajustes de este móvil ============ -->
+<div class="velo oculto" id="velo-ajustes">
+  <div class="modal">
+    <h3>Ajustes de este móvil</h3>
+    <div class="bloque">
+      <h2>Quién está usando este móvil</h2>
+      <label class="campo">
+        <span>Técnico (va en cada registro y en el nombre del ZIP)</span>
+        <input type="text" id="aj-tecnico" placeholder="Nombre y apellido" autocomplete="name">
+      </label>
+      <div class="nota-aviso" id="aj-aviso-tecnico" hidden>
+        Sin nombre, los registros salen sin técnico. Si luego se juntan varios ZIP en el
+        mapa, no se podrá saber quién apuntó qué.
+      </div>
+    </div>
+    <div class="bloque">
+      <h2>Aspecto</h2>
+      <button type="button" class="btn plano" id="bt-tema">Cambiar a tema oscuro</button>
+    </div>
+    <div class="bloque">
+      <h2>Espacio y mantenimiento</h2>
+      <div id="aj-espacio"></div>
+      <div class="botones">
+        <button type="button" class="btn plano" id="bt-pruebas">Probar la herramienta</button>
+        <button type="button" class="btn plano" id="bt-acerca">Acerca de</button>
+      </div>
+      <div id="aj-pruebas"></div>
+    </div>
+    <div class="botones">
+      <button type="button" class="btn principal" id="bt-cerrar-ajustes">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VELO: confirmar ============ -->
+<div class="velo oculto" id="velo-confirmar">
+  <div class="modal">
+    <h3 id="conf-titulo"></h3>
+    <div id="conf-texto"></div>
+    <div class="botones">
+      <button type="button" class="btn plano" data-cerrar="velo-confirmar">Cancelar</button>
+      <button type="button" class="btn peligro" id="bt-conf-ok">Continuar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const HERRAMIENTA    = "Registro de Campo";
+const VERSION        = "1.1.0";
+const AUTOR          = "Mario Martínez";
+const FECHA_VERSION  = "2026-12-02";
+const CREDITO        = HERRAMIENTA + " v" + VERSION + "  ·  by " + AUTOR;
+
+const $ = (id) => document.getElementById(id);
+
+function sinAcentos(texto){
+  return String(texto).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+function limpiarNombre(texto){
+  return sinAcentos(texto).replace(/[^A-Za-z0-9._-]+/g,"-").replace(/-{2,}/g,"-")
+         .replace(/^-|-$/g,"") || "sin-dato";
+}
+
+function limpiarCodigo(texto){
+  return sinAcentos(texto).toUpperCase().replace(/[^A-Z0-9]+/g,"").slice(0,20);
+}
+
+const dosCifras = (n) => String(n).padStart(2,"0");
+
+function marcaHoraria(fecha){
+  return String(fecha.getFullYear()) + dosCifras(fecha.getMonth()+1) + dosCifras(fecha.getDate())
+       + "-" + dosCifras(fecha.getHours()) + dosCifras(fecha.getMinutes()) + dosCifras(fecha.getSeconds());
+}
+const soloFecha = (f) => f.getFullYear() + "-" + dosCifras(f.getMonth()+1) + "-" + dosCifras(f.getDate());
+const soloHora  = (f) => dosCifras(f.getHours()) + ":" + dosCifras(f.getMinutes()) + ":" + dosCifras(f.getSeconds());
+const selloFichero = (f) => soloFecha(f) + "_" + dosCifras(f.getHours()) + dosCifras(f.getMinutes());
+
+function numeroES(valor, decimales){
+  if(valor === null || valor === undefined || !isFinite(valor)) return "—";
+  return Number(valor).toFixed(decimales).replace(".", ",");
+}
+
+function tamanoLegible(bytes){
+  if(!isFinite(bytes)) return "—";
+  if(bytes < 1024) return bytes + " B";
+  if(bytes < 1024*1024) return numeroES(bytes/1024,0) + " kB";
+  if(bytes < 1024*1024*1024) return numeroES(bytes/(1024*1024),1) + " MB";
+  return numeroES(bytes/(1024*1024*1024),2) + " GB";
+}
+
+function escaparHTML(texto){
+  return String(texto).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+                      .replace(/"/g,"&quot;");
+}
+
+let temporizadorAviso = null;
+function avisar(texto, tipo, milisegundos){
+  const previo = document.querySelector(".aviso-flotante");
+  if(previo) previo.remove();
+  const caja = document.createElement("div");
+  caja.className = "aviso-flotante";
+  caja.textContent = texto;
+  if(tipo === "error") caja.style.background = "var(--rojo)";
+  if(tipo === "hecho") caja.style.background = "var(--verde-hecho)";
+  document.body.appendChild(caja);
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => caja.remove(),
+    milisegundos || (tipo === "error" ? 5000 : 2600));
+}
+
+function abrirVelo(id){ $(id).classList.add("visible"); }
+function cerrarVelo(id){ $(id).classList.remove("visible"); }
+
+function avisarLargo(titulo, texto){
+  return new Promise((resolver) => {
+    $("conf-titulo").textContent = titulo;
+    $("conf-texto").innerHTML = '<div class="nota-error">' + escaparHTML(texto) + "</div>";
+    const boton = $("bt-conf-ok");
+    const cancelar = document.querySelector('#velo-confirmar [data-cerrar]');
+    boton.textContent = "Entendido";
+    cancelar.hidden = true;
+    const alPulsar = () => {
+      boton.removeEventListener("click", alPulsar);
+      cancelar.hidden = false;
+      cerrarVelo("velo-confirmar");
+      resolver();
+    };
+    boton.addEventListener("click", alPulsar);
+    abrirVelo("velo-confirmar");
+  });
+}
+
+function confirmar(titulo, textoHTML, etiquetaOk){
+  return new Promise((resolver) => {
+    $("conf-titulo").textContent = titulo;
+    $("conf-texto").innerHTML = textoHTML;
+    const boton = $("bt-conf-ok");
+    boton.textContent = etiquetaOk || "Continuar";
+    const alPulsar = () => { limpiar(); resolver(true); };
+    const alCancelar = () => { limpiar(); resolver(false); };
+    function limpiar(){
+      boton.removeEventListener("click", alPulsar);
+      $("velo-confirmar").removeEventListener("click", vigilante);
+      cerrarVelo("velo-confirmar");
+    }
+    function vigilante(evento){
+      if(evento.target.id === "velo-confirmar" || evento.target.dataset.cerrar) alCancelar();
+    }
+    boton.addEventListener("click", alPulsar);
+    $("velo-confirmar").addEventListener("click", vigilante);
+    abrirVelo("velo-confirmar");
+  });
+}
+
+let contextoAudio = null;
+function pitar(frecuencia, duracion){
+  try{
+    if(!contextoAudio) contextoAudio = new (window.AudioContext || window.webkitAudioContext)();
+    if(contextoAudio.state === "suspended") contextoAudio.resume();
+    const oscilador = contextoAudio.createOscillator();
+    const ganancia = contextoAudio.createGain();
+    oscilador.frequency.value = frecuencia;
+    ganancia.gain.value = 0.12;
+    oscilador.connect(ganancia).connect(contextoAudio.destination);
+    oscilador.start();
+    oscilador.stop(contextoAudio.currentTime + duracion);
+  }catch(e){ /* sin audio se sigue trabajando: la vibracion ya avisa */ }
+}
+function vibrar(patron){ if(navigator.vibrate) navigator.vibrate(patron); }
+
+const CLAVE = "registro_campo_";
+const temaActual = () => document.documentElement.getAttribute("data-tema") || "claro";
+
+function recordar(clave, valor){
+  try{ localStorage.setItem(CLAVE + clave, valor); }catch(e){ /* sin memoria se sigue trabajando */ }
+}
+function recordado(clave){
+  try{ return localStorage.getItem(CLAVE + clave); }catch(e){ return null; }
+}
+
+function aplicarTema(tema){
+  document.documentElement.setAttribute("data-tema", tema);
+  recordar("tema", tema);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute("content", colorMarca("--acento-fondo"));
+}
+function temaInicial(){
+  const guardado = recordado("tema");
+  return guardado || "claro";
+}
+
+const BD_NOMBRE = "registro_campo";
+const BD_VERSION = 1;
+let bd = null;
+
+function abrirBD(){
+  return new Promise((resolver, rechazar) => {
+    const peticion = indexedDB.open(BD_NOMBRE, BD_VERSION);
+    peticion.onupgradeneeded = (evento) => {
+      const base = evento.target.result;
+      if(!base.objectStoreNames.contains("proyectos")){
+        base.createObjectStore("proyectos", {keyPath:"id"});
+      }
+      if(!base.objectStoreNames.contains("registros")){
+        const almacen = base.createObjectStore("registros", {keyPath:"id"});
+        almacen.createIndex("porProyecto", "proyectoId", {unique:false});
+      }
+      if(!base.objectStoreNames.contains("fotos")){
+        const almacen = base.createObjectStore("fotos", {keyPath:"id"});
+        almacen.createIndex("porProyecto", "proyectoId", {unique:false});
+        almacen.createIndex("porRegistro", "registroId", {unique:false});
+      }
+    };
+    peticion.onsuccess = () => { bd = peticion.result; resolver(bd); };
+    peticion.onerror = () => rechazar(peticion.error);
+  });
+}
+
+function transaccion(almacenes, modo){ return bd.transaction(almacenes, modo); }
+
+function guardarEn(nombreAlmacen, objeto){
+  return new Promise((resolver, rechazar) => {
+    const peticion = transaccion([nombreAlmacen],"readwrite").objectStore(nombreAlmacen).put(objeto);
+    peticion.onsuccess = () => resolver(objeto);
+    peticion.onerror = () => rechazar(peticion.error);
+  });
+}
+
+function leerTodo(nombreAlmacen, indice, clave){
+  return new Promise((resolver, rechazar) => {
+    const almacen = transaccion([nombreAlmacen],"readonly").objectStore(nombreAlmacen);
+    const origen = indice ? almacen.index(indice) : almacen;
+    const peticion = clave === undefined ? origen.getAll() : origen.getAll(clave);
+    peticion.onsuccess = () => resolver(peticion.result || []);
+    peticion.onerror = () => rechazar(peticion.error);
+  });
+}
+
+function borrarDe(nombreAlmacen, clave){
+  return new Promise((resolver, rechazar) => {
+    const peticion = transaccion([nombreAlmacen],"readwrite").objectStore(nombreAlmacen).delete(clave);
+    peticion.onsuccess = () => resolver();
+    peticion.onerror = () => rechazar(peticion.error);
+  });
+}
+
+function nuevoId(){
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,8);
+}
+
+const TOPE_ZIP = 80 * 1024 * 1024;   // bytes por ZIP antes de partirlo
+const TOPE_LISTA = 200;              // filas dibujadas en la lista de registros
+const RECIENTES_POR_CAMPO = 8;
+const RECIENTES_A_LA_VISTA = 3;
+const TOPE_CASUISTICAS = 6;
+
+const PLANTILLAS = [
+  {
+    id: "defectos",
+    nombre: "Defectos en campo",
+    que: "Un módulo roto: qué le pasa, su número de serie, dónde está y fotos.",
+    arma: () => ({
+      tipo:  {activo:true, etiqueta:"Defecto",
+              opciones:["Vidrio roto","Célula quemada","Backsheet dañado","Marco doblado"]},
+      serie: {activo:true, etiqueta:"N. de serie", opcional:false},
+      sitio: {activo:true, etiqueta:"Localización",
+              campos:["INV","CB","T","S","Módulo"], usarIniciales:false},
+      datos: [],
+      fotos: {grupos:[]}
+    })
+  },
+  {
+    id: "contenedores",
+    nombre: "Descarga de contenedores",
+    que: "Cada bulto que baja: estado, dónde iba y fotos. El pallet entero puede no tener serie.",
+    arma: () => ({
+      tipo:  {activo:true, etiqueta:"Estado",
+              opciones:["Correcto","Embalaje dañado","Módulo dañado","Vidrio roto"]},
+      serie: {activo:true, etiqueta:"N. de serie", opcional:true},
+      sitio: {activo:true, etiqueta:"Ubicación",
+              campos:["Contenedor","Palé","Módulo"], usarIniciales:true},
+      datos: [{etiqueta:"N. de sello", unidad:""}],
+      fotos: {grupos:[]}
+    })
+  },
+  {
+    id: "reparaciones",
+    nombre: "Reparaciones",
+    que: "Qué se arregla, en qué módulo, y fotos separadas en antes y después.",
+    arma: () => ({
+      tipo:  {activo:true, etiqueta:"Tipo de reparación",
+              opciones:["Diodo de bypass","Caja de conexiones","Conector","Cableado"]},
+      serie: {activo:true, etiqueta:"N. de serie", opcional:false},
+      sitio: {activo:true, etiqueta:"Localización",
+              campos:["INV","CB","T","S","Módulo"], usarIniciales:false},
+      datos: [],
+      fotos: {grupos:["Antes","Después"]}
+    })
+  },
+  {
+    id: "blanco",
+    nombre: "En blanco",
+    que: "Solo número de serie y fotos. Enciende tú lo que necesites.",
+    arma: () => ({
+      tipo:  {activo:false, etiqueta:"Clasificación", opciones:[]},
+      serie: {activo:true, etiqueta:"N. de serie", opcional:true},
+      sitio: {activo:false, etiqueta:"Localización", campos:["Zona"], usarIniciales:true},
+      datos: [],
+      fotos: {grupos:[]}
+    })
+  }
+];
+
+const plantillaPorId = (id) => PLANTILLAS.filter(p => p.id === id)[0] || PLANTILLAS[0];
+
+function completarProyecto(proyecto){
+  const faltas = [];
+  const base = plantillaPorId("defectos").arma();
+  ["tipo","serie","sitio","fotos"].forEach(clave => {
+    if(!proyecto[clave] || typeof proyecto[clave] !== "object"){
+      proyecto[clave] = base[clave]; faltas.push(clave);
+    }
+  });
+  if(!Array.isArray(proyecto.datos)){ proyecto.datos = []; }
+  if(!Array.isArray(proyecto.sitio.campos) || !proyecto.sitio.campos.length){
+    proyecto.sitio.campos = base.sitio.campos; faltas.push("campos de localización");
+  }
+  if(!Array.isArray(proyecto.tipo.opciones)) proyecto.tipo.opciones = [];
+  if(!Array.isArray(proyecto.fotos.grupos)) proyecto.fotos.grupos = [];
+  if(!proyecto.recientes) proyecto.recientes = {};
+  if(!Array.isArray(proyecto.ultimoSitio)) proyecto.ultimoSitio = [];
+  return faltas;
+}
+
+const ORDEN_PASOS = ["tipo","serie","sitio","datos","fotos"];
+
+function pasosDe(proyecto){
+  if(!proyecto) return ["fotos"];
+  return ORDEN_PASOS.filter(paso => {
+    if(paso === "fotos") return true;
+    if(paso === "datos") return proyecto.datos.length > 0;
+    return !!proyecto[paso].activo;
+  });
+}
+
+function nombrePaso(proyecto, paso){
+  if(paso === "tipo")  return proyecto.tipo.etiqueta  || "Clasificación";
+  if(paso === "serie") return proyecto.serie.etiqueta || "N. de serie";
+  if(paso === "sitio") return proyecto.sitio.etiqueta || "Localización";
+  if(paso === "datos") return "Datos";
+  return "Fotos";
+}
+
+function pasoSiguiente(proyecto, actual){
+  const pasos = pasosDe(proyecto);
+  const i = pasos.indexOf(actual);
+  return (i >= 0 && i < pasos.length - 1) ? pasos[i + 1] : null;
+}
+
+function pasoAnterior(proyecto, actual){
+  const pasos = pasosDe(proyecto);
+  const i = pasos.indexOf(actual);
+  return i > 0 ? pasos[i - 1] : null;
+}
+
+const primerPaso = () => pasosDe(estado.proyecto)[0];
+
+const estado = {
+  tecnico: "",        // quien usa este movil; se guarda aqui, no en el proyecto,
+  proyecto: null,
+  pantalla: "proyecto",
+  casuistica: "",     // la clasificacion elegida para el registro en curso
+  lectura: null,      // {serie, formato, manual, fecha}
+  sitio: null,        // {valores:[...], codigo:"Z1-M12"}
+  datos: {},          // los campos libres del registro en curso
+  fotos: [],          // {blob, url, grupo}
+  grupoActivo: "",    // en que grupo caen las fotos que se saquen ahora
+  ultimo: null,
+  gps: null,
+  registrosCache: [],
+  filtroRegistros: ""
+};
+
+const PANTALLAS = {
+  tipo:      {seccion:"p-tipo",      barra:"b-tipo",      nav:"capturar"},
+  serie:     {seccion:"p-serie",     barra:"b-serie",     nav:"capturar"},
+  sitio:     {seccion:"p-sitio",     barra:"b-sitio",     nav:"capturar"},
+  datos:     {seccion:"p-datos",     barra:"b-datos",     nav:"capturar"},
+  fotos:     {seccion:"p-fotos",     barra:"b-fotos",     nav:"capturar"},
+  registros: {seccion:"p-registros", barra:"b-registros", nav:"registros"},
+  exportar:  {seccion:"p-exportar",  barra:"b-exportar",  nav:"exportar"},
+  proyecto:  {seccion:"p-proyecto",  barra:"b-proyecto",  nav:"proyecto"}
+};
+
+const NAV = {
+  capturar:  {boton:"n-capturar",  destino: () => primerPaso()},
+  registros: {boton:"n-registros", destino: () => "registros"},
+  exportar:  {boton:"n-exportar",  destino: () => "exportar"},
+  proyecto:  {boton:"n-proyecto",  destino: () => "proyecto"}
+};
+
+async function mostrar(nombre){
+  estado.pantalla = nombre;
+  for(const clave in PANTALLAS){
+    $(PANTALLAS[clave].seccion).classList.toggle("visible", clave === nombre);
+    $(PANTALLAS[clave].barra).classList.toggle("oculto", clave !== nombre);
+  }
+  pintarNav();
+  pintarPasos();
+  $("vista").scrollTop = 0;
+
+  if(nombre === "serie"){
+    moverCamara("hueco-camara-escaner"); await encenderCamara();
+    iniciarLector(); arrancarVigilante(); pedirPantallaDespierta();
+  }else if(nombre === "fotos"){
+    pararLector(); moverCamara("hueco-camara-fotos"); await encenderCamara();
+    arrancarVigilante(); pedirPantallaDespierta();
+  }else{
+    pararLector(); pararVigilante(); apagarCamara();
+  }
+
+  if(nombre === "serie")
+    $("bt-serie-saltar").classList.toggle("oculto", !estado.proyecto.serie.opcional);
+
+  if(nombre === "tipo")      pintarCasuisticas();
+  if(nombre === "sitio")     prepararPantallaSitio();
+  if(nombre === "datos")     pintarCamposDatos();
+  if(nombre === "fotos")     pintarGruposFoto();
+  if(nombre === "registros") await pintarRegistros();
+  if(nombre === "exportar")  await pintarExportar();
+  if(nombre === "proyecto")  await pintarProyecto();
+}
+
+function pintarNav(){
+  const hay = !!estado.proyecto;
+  const seccionActiva = PANTALLAS[estado.pantalla].nav;
+  for(const clave in NAV){
+    const boton = $(NAV[clave].boton);
+    boton.classList.toggle("activo", clave === seccionActiva);
+    boton.disabled = !hay && clave !== "proyecto";
+  }
+  $("n-cuenta").textContent = estado.registrosCache.length;
+}
+
+function pintarPasos(){
+  const caja = $("pasos");
+  const enCaptura = PANTALLAS[estado.pantalla].nav === "capturar";
+  if(!enCaptura || !estado.proyecto){ caja.style.display = "none"; return; }
+  const pasos = pasosDe(estado.proyecto);
+  const actual = pasos.indexOf(estado.pantalla);
+  caja.style.display = "flex";
+  caja.innerHTML = pasos.map((paso, i) => {
+    const clase = i === actual ? "activo" : (i < actual ? "hecho" : "");
+    return '<div class="' + clase + '">' + (i + 1) + ' · ' + escaparHTML(nombrePaso(estado.proyecto, paso)) + '</div>';
+  }).join("");
+}
+
+function pintarCabecera(){
+  const trozos = [];
+  if(estado.proyecto){
+    trozos.push(estado.proyecto.nombre);
+    if(estado.tecnico) trozos.push(estado.tecnico);
+    trozos.push(estado.registrosCache.length + (estado.registrosCache.length === 1 ? " registro" : " registros"));
+  }else{
+    trozos.push("Sin proyecto abierto");
+  }
+  $("cab-contexto").textContent = trozos.join("  ·  ");
+}
+
+const hayClasificacion = () =>
+  !!(estado.proyecto && estado.proyecto.tipo.activo && estado.proyecto.tipo.opciones.length);
+
+function pintarCasuisticas(){
+  const proyecto = estado.proyecto;
+  if(!proyecto) return;
+  $("tipo-pregunta").textContent = proyecto.tipo.etiqueta || "Clasificación";
+  const caja = $("botones-casuistica");
+  caja.innerHTML = "";
+  proyecto.tipo.opciones.forEach(nombre => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    const esUltima = nombre === proyecto.ultimaCasuistica;
+    boton.className = esUltima ? "ultima" : "";
+    boton.innerHTML = escaparHTML(nombre) + (esUltima ? '<span class="marca">la última</span>' : "");
+    boton.addEventListener("click", () => elegirCasuistica(nombre));
+    caja.appendChild(boton);
+  });
+  const bloque = $("bloque-ultimo-tipo");
+  if(estado.ultimo){
+    bloque.hidden = false;
+    $("ficha-ultimo-tipo").innerHTML = fichaUltimo();
+  }else bloque.hidden = true;
+}
+
+function elegirCasuistica(nombre){
+  estado.casuistica = nombre;
+  vibrar(25);
+  pintarTiraCasuistica();
+  mostrar(pasoSiguiente(estado.proyecto, "tipo"));
+}
+
+function pintarTiraCasuistica(){
+  const tira = $("tira-casuistica");
+  if(!hayClasificacion() || !estado.casuistica){ tira.classList.add("oculto"); return; }
+  tira.classList.remove("oculto");
+  tira.className = "tira-tipo";
+  tira.innerHTML = "<span>" + escaparHTML(estado.proyecto.tipo.etiqueta) +
+                   ": <b>" + escaparHTML(estado.casuistica) + "</b></span>";
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.textContent = "Cambiar";
+  boton.addEventListener("click", () => mostrar("tipo"));
+  tira.appendChild(boton);
+}
+
+let flujo = null;            // MediaStream
+let pistaVideo = null;
+let detector = null;         // BarcodeDetector, si el navegador lo trae
+let formatosDelLector = [];
+let bucleLector = null;
+let ultimaLectura = "";
+let repeticionesLectura = 0;
+let linternaEncendida = false;
+
+const FORMATOS_QUERIDOS = ["code_128","code_39","code_93","codabar","ean_13","ean_8",
+                           "itf","qr_code","data_matrix","pdf417","upc_a","upc_e"];
+
+function moverCamara(idHueco){
+  $(idHueco).appendChild($("camara"));
+  asegurarReproduccion();
+}
+
+function asegurarReproduccion(){
+  const video = $("video");
+  if(!flujo) return;
+  if(video.srcObject !== flujo) video.srcObject = flujo;
+  if(video.paused) { const p = video.play(); if(p && p.catch) p.catch(() => {}); }
+}
+
+let vigilanteCamara = null, ultimoTiempoVideo = -1, vecesParado = 0;
+function arrancarVigilante(){
+  pararVigilante();
+  ultimoTiempoVideo = -1; vecesParado = 0;
+  vigilanteCamara = setInterval(() => {
+    if(PANTALLAS_CON_CAMARA.indexOf(estado.pantalla) < 0 || document.hidden) return;
+    const video = $("video");
+    if(video.currentTime === ultimoTiempoVideo){
+      vecesParado++;
+      if(vecesParado === 2) asegurarReproduccion();
+      if(vecesParado >= 4){ vecesParado = 0; reponerCamara(); }
+    }else{
+      ultimoTiempoVideo = video.currentTime; vecesParado = 0;
+    }
+  }, 1500);
+}
+function pararVigilante(){
+  if(vigilanteCamara){ clearInterval(vigilanteCamara); vigilanteCamara = null; }
+}
+
+function diagnosticoCamara(error){
+  if(!window.isSecureContext || !navigator.mediaDevices){
+    return "El navegador no deja usar la cámara porque la página no se está sirviendo "
+         + "por https ni desde localhost. Ábrela con el lanzador de la herramienta "
+         + "(Iniciar_Registro_Campo.bat) o desde su dirección https.";
+  }
+  const nombre = error && error.name ? error.name : "";
+  if(nombre === "NotAllowedError")   return "Has denegado el permiso de cámara. Toca el candado de la barra de direcciones, permite la cámara y recarga.";
+  if(nombre === "NotFoundError")     return "Este dispositivo no tiene ninguna cámara disponible.";
+  if(nombre === "NotReadableError")  return "Otra aplicación está usando la cámara. Ciérrala y recarga la página.";
+  if(nombre === "OverconstrainedError") return "La cámara no admite la resolución pedida. Recarga; se pedirá la que tenga.";
+  return "No se ha podido abrir la cámara (" + nombre + "). Puedes seguir tecleando el código a mano.";
+}
+
+function mostrarAvisoCamara(texto){
+  const aviso = $("aviso-camara");
+  aviso.textContent = texto;
+  aviso.classList.toggle("oculto", !texto);
+}
+
+async function encenderCamara(){
+  $("camara").hidden = false;
+  if(flujo && flujo.active){
+    asegurarReproduccion();
+    mostrarAvisoCamara("");
+    return true;
+  }
+  try{
+    if(!navigator.mediaDevices) throw new Error("sin mediaDevices");
+    flujo = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:"environment"}, width:{ideal:1920}, height:{ideal:1080}},
+      audio:false
+    });
+    $("video").srcObject = flujo;
+    const arranque = $("video").play();
+    if(arranque && arranque.catch) arranque.catch(() => {});
+    pistaVideo = flujo.getVideoTracks()[0];
+    pistaVideo.addEventListener("ended", () => {
+      mostrarAvisoCamara("La cámara se ha soltado. Reconectando…");
+      setTimeout(reponerCamara, 400);
+    });
+    mostrarAvisoCamara("");
+    const capacidades = pistaVideo.getCapabilities ? pistaVideo.getCapabilities() : {};
+    $("bt-linterna").classList.toggle("oculto", !("torch" in capacidades));
+    return true;
+  }catch(error){
+    mostrarAvisoCamara(diagnosticoCamara(error));
+    return false;
+  }
+}
+
+const PANTALLAS_CON_CAMARA = ["serie", "fotos"];
+
+async function reponerCamara(){
+  if(PANTALLAS_CON_CAMARA.indexOf(estado.pantalla) < 0) return;
+  if(flujo && (!flujo.active || !flujo.getVideoTracks().some(p => p.readyState === "live"))){
+    flujo.getTracks().forEach(p => p.stop());
+    flujo = null; pistaVideo = null;
+  }
+  const encendida = await encenderCamara();
+  if(encendida && estado.pantalla === "serie") iniciarLector();
+  if(encendida) pedirPantallaDespierta();
+}
+
+let bloqueoPantalla = null;
+async function pedirPantallaDespierta(){
+  if(!("wakeLock" in navigator) || bloqueoPantalla) return;
+  try{
+    bloqueoPantalla = await navigator.wakeLock.request("screen");
+    bloqueoPantalla.addEventListener("release", () => { bloqueoPantalla = null; });
+  }catch(e){ bloqueoPantalla = null; }   // sin bloqueo se trabaja igual
+}
+function soltarPantallaDespierta(){
+  if(bloqueoPantalla){ try{ bloqueoPantalla.release(); }catch(e){} bloqueoPantalla = null; }
+}
+
+function apagarCamara(){
+  soltarPantallaDespierta();
+  $("camara").hidden = true;
+  if(flujo){ flujo.getTracks().forEach(p => p.stop()); flujo = null; pistaVideo = null; }
+  linternaEncendida = false;
+  $("bt-linterna").classList.remove("encendida");
+}
+
+async function alternarLinterna(){
+  if(!pistaVideo) return;
+  linternaEncendida = !linternaEncendida;
+  try{
+    await pistaVideo.applyConstraints({advanced:[{torch:linternaEncendida}]});
+    $("bt-linterna").classList.toggle("encendida", linternaEncendida);
+  }catch(e){
+    linternaEncendida = false;
+    avisar("Esta cámara no deja encender la linterna desde el navegador.", "error");
+  }
+}
+
+async function prepararDetector(){
+  try{
+    if(!("BarcodeDetector" in window)) return null;
+    const soportados = await window.BarcodeDetector.getSupportedFormats();
+    formatosDelLector = FORMATOS_QUERIDOS.filter(f => soportados.includes(f));
+    if(!formatosDelLector.length) return null;
+    return new window.BarcodeDetector({formats: formatosDelLector});
+  }catch(e){ return null; }
+}
+
+function pintarEstadoLector(){
+  const caja = $("estado-lector");
+  if(detector){
+    caja.innerHTML = '<div class="pildora ok">Lector activo · ' + formatosDelLector.length
+                   + ' tipos de código</div> <span class="pildora">Enfoca la etiqueta dentro del marco</span>';
+  }else{
+    caja.innerHTML = '<div class="nota-aviso"><b>Este navegador no trae lector de códigos.</b><br>'
+                   + 'Chrome en Android sí lo trae; en un PC con Windows casi nunca. '
+                   + 'Puedes trabajar igual tecleando el número de serie con el botón de abajo.</div>';
+  }
+}
+
+function iniciarLector(){
+  pintarEstadoLector();
+  if(!detector) return;
+  pararLector();
+  ultimaLectura = ""; repeticionesLectura = 0;
+  bucleLector = setInterval(pasadaLector, 140);
+}
+function pararLector(){
+  if(bucleLector){ clearInterval(bucleLector); bucleLector = null; }
+  $("marco").classList.remove("leyendo");
+}
+
+async function pasadaLector(){
+  if(!detector || !flujo || estado.pantalla !== "serie") return;
+  const video = $("video");
+  if(!video.videoWidth) return;
+  try{
+    const codigos = await detector.detect(video);
+    if(!codigos.length){ repeticionesLectura = 0; ultimaLectura = ""; $("marco").classList.remove("leyendo"); return; }
+    const valor = String(codigos[0].rawValue || "").trim();
+    if(!valor) return;
+    if(valor === ultimaLectura) repeticionesLectura++;
+    else { ultimaLectura = valor; repeticionesLectura = 1; }
+    $("marco").classList.toggle("leyendo", repeticionesLectura >= 1);
+    if(repeticionesLectura >= 2) aceptarLectura(valor, codigos[0].format, false);
+  }catch(e){ /* un fotograma que no se puede analizar no es un fallo */ }
+}
+
+function aceptarLectura(serie, formato, esManual){
+  pararLector();
+  vibrar(60); pitar(880, 0.09);
+  estado.lectura = {serie: serie, formato: formato || "manual", manual: !!esManual, fecha: new Date()};
+  estado.sitio = null;
+  estado.datos = {};
+  estado.fotos.forEach(f => URL.revokeObjectURL(f.url));
+  estado.fotos = [];
+  $("nota-modulo").value = "";
+  $("campo-nota").classList.add("oculto");
+  $("bt-nota").classList.remove("oculto");
+  $("bt-nota").textContent = "Añadir nota";
+  const siguiente = pasoSiguiente(estado.proyecto, "serie");
+  if(siguiente === "sitio") prepararPantallaSitio();
+  if(siguiente === "fotos") prepararPantallaFotos();
+  mostrar(siguiente);
+}
+
+let vigilanteGPS = null;
+
+function arrancarGPS(){
+  if(!navigator.geolocation || vigilanteGPS !== null) return;
+  vigilanteGPS = navigator.geolocation.watchPosition(
+    (posicion) => {
+      estado.gps = {
+        lat: posicion.coords.latitude,
+        lon: posicion.coords.longitude,
+        precision: posicion.coords.accuracy,
+        fecha: new Date(posicion.timestamp)
+      };
+      pintarGPS();
+    },
+    (error) => {
+      estado.gps = null;
+      estado.errorGPS = error && error.code === 1
+        ? "Permiso de ubicación denegado. Los módulos se guardarán sin coordenadas."
+        : "Sin señal GPS todavía. Los módulos se guardarán sin coordenadas si no llega.";
+      pintarGPS();
+    },
+    {enableHighAccuracy:true, maximumAge:5000, timeout:20000}
+  );
+}
+
+function pildoraGPS(){
+  if(!estado.gps) return '<span class="pildora error">GPS: sin señal</span>';
+  const p = estado.gps.precision;
+  const clase = p <= 10 ? "ok" : (p <= 30 ? "aviso" : "error");
+  return '<span class="pildora ' + clase + '">GPS ±' + numeroES(p,0) + " m</span>";
+}
+
+function pintarGPS(){
+  const marcas = $("sitio-marcas");
+  if(marcas && estado.pantalla === "sitio") pintarMarcasSitio();
+  const caja = $("ficha-gps");
+  if(!caja) return;
+  if(estado.gps){
+    const p = estado.gps.precision;
+    const clase = p <= 10 ? "ok" : (p <= 30 ? "aviso" : "error");
+    caja.innerHTML =
+      '<div class="dato"><span class="clave">Latitud</span><span class="valor mono">' + numeroES(estado.gps.lat,6) + '</span></div>' +
+      '<div class="dato"><span class="clave">Longitud</span><span class="valor mono">' + numeroES(estado.gps.lon,6) + '</span></div>' +
+      '<div class="dato"><span class="clave">Precisión</span><span class="valor"><span class="pildora ' + clase + '">±' + numeroES(p,0) + ' m</span></span></div>';
+  }else{
+    caja.innerHTML = '<div class="nota-aviso">' + escaparHTML(estado.errorGPS || "Buscando satélites…") + '</div>';
+  }
+}
+
+function componerCodigo(sitio, valores){
+  const trozos = [];
+  sitio.campos.forEach((campo, indice) => {
+    const valor = limpiarCodigo(valores[indice] || "");
+    if(!valor) return;
+    const inicial = sitio.usarIniciales ? limpiarCodigo(campo).slice(0,1) : "";
+    trozos.push(inicial + valor);
+  });
+  return trozos.join("-");
+}
+
+function anteriorValor(valor){
+  const texto = String(valor || "").trim();
+  const coincidencia = texto.match(/^(.*?)(\d+)$/);
+  if(!coincidencia) return texto;
+  const numero = Number(coincidencia[2]);
+  if(numero <= 1) return texto;
+  const ancho = coincidencia[2].length;
+  return coincidencia[1] + String(numero - 1).padStart(ancho, "0");
+}
+
+function siguienteValor(valor){
+  const texto = String(valor || "").trim();
+  if(!texto) return "1";
+  const coincidencia = texto.match(/^(.*?)(\d+)$/);
+  if(!coincidencia) return texto + "2";
+  const numero = String(Number(coincidencia[2]) + 1);
+  const ancho = coincidencia[2].length;
+  return coincidencia[1] + numero.padStart(ancho, "0");
+}
+
+function tecladoNumerico(proyecto, campo, indice){
+  const vistos = [].concat(
+    (proyecto.recientes && proyecto.recientes[campo]) || [],
+    (proyecto.ultimoSitio && proyecto.ultimoSitio[indice]) || []
+  ).filter(v => String(v).trim() !== "");
+  if(!vistos.length) return false;                 // proyecto nuevo: sin pruebas, teclado normal
+  return vistos.every(v => /^[0-9]+$/.test(String(v).trim()));
+}
+
+function pintarMarcasSitio(){
+  const marcas = [];
+  if(estado.casuistica) marcas.push('<span class="pildora">' + escaparHTML(estado.casuistica) + "</span>");
+  marcas.push(estado.lectura && estado.lectura.manual
+    ? '<span class="pildora aviso">a mano</span>'
+    : '<span class="pildora ok">leído</span>');
+  marcas.push(pildoraGPS());
+  $("sitio-marcas").innerHTML = marcas.join(" ");
+}
+
+function prepararPantallaSitio(){
+  $("sitio-titulo").textContent = estado.proyecto.sitio.etiqueta || "Localización";
+  const proyecto = estado.proyecto;
+  $("sitio-serie").textContent = estado.lectura.serie;
+  pintarMarcasSitio();
+
+  const repetido = estado.registrosCache.filter(r => r.serie === estado.lectura.serie);
+  const avisos = [];
+  if(repetido.length){
+    const previo = repetido[repetido.length-1];
+    avisos.push('<div class="nota-aviso" style="margin-top:8px">Este número de serie ya está en el proyecto: '
+      + escaparHTML(previo.codigoSitio) + ', a las ' + soloHora(new Date(previo.fecha))
+      + '. Si es un segundo pase, continúa; si no, revisa la etiqueta.</div>');
+  }
+  $("sitio-avisos").innerHTML = avisos.join(" ");
+  $("sitio-avisos").style.display = avisos.length ? "" : "none";
+
+  const contenedor = $("campos-sitio");
+  contenedor.innerHTML = "";
+  proyecto.sitio.campos.forEach((campo, indice) => {
+    const etiqueta = document.createElement("label");
+    etiqueta.className = "campo";
+    const titulo = document.createElement("span");
+    titulo.textContent = campo;
+    const entrada = document.createElement("input");
+    entrada.type = "text";                    // nunca type=number: se pierden datos
+    entrada.className = "dato-codigo";
+    entrada.autocomplete = "off";
+    entrada.spellcheck = false;
+    entrada.dataset.indice = String(indice);
+    entrada.value = (proyecto.ultimoSitio && proyecto.ultimoSitio[indice]) || "";
+    const numerico = tecladoNumerico(proyecto, campo, indice);
+    if(numerico) entrada.inputMode = "numeric";
+    entrada.addEventListener("input", refrescarCodigo);
+    const fila = document.createElement("div");
+    fila.className = "fila-campo";
+    const paso = (texto, calcular, ayuda) => {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "paso-valor";
+      boton.textContent = texto;
+      boton.title = ayuda;
+      boton.addEventListener("click", () => {
+        entrada.value = calcular(entrada.value);
+        refrescarCodigo();
+      });
+      return boton;
+    };
+    fila.appendChild(paso("−", anteriorValor, "Baja en uno este campo"));
+    fila.appendChild(entrada);
+    fila.appendChild(paso("+", siguienteValor, "Sube en uno este campo"));
+    etiqueta.appendChild(titulo); etiqueta.appendChild(fila);
+
+    const recientes = ((proyecto.recientes && proyecto.recientes[campo]) || []).slice(0, RECIENTES_A_LA_VISTA);
+    if(recientes.length || numerico){
+      const caja = document.createElement("div");
+      caja.className = "recientes";
+      recientes.forEach(valor => {
+        const boton = document.createElement("button");
+        boton.type = "button";
+        boton.textContent = valor;
+        boton.addEventListener("click", () => { entrada.value = valor; refrescarCodigo(); });
+        caja.appendChild(boton);
+      });
+      if(numerico){
+        const abc = document.createElement("button");
+        abc.type = "button";
+        abc.className = "abc";
+        abc.textContent = "abc";
+        abc.title = "Teclado normal, para valores con letras";
+        abc.addEventListener("click", () => {
+          entrada.inputMode = "text";
+          abc.remove();
+          entrada.focus();
+        });
+        caja.appendChild(abc);
+      }
+      etiqueta.appendChild(caja);
+    }
+    contenedor.appendChild(etiqueta);
+  });
+  refrescarCodigo();
+  pintarGPS();
+}
+
+function valoresSitio(){
+  return Array.from(document.querySelectorAll("#campos-sitio input")).map(e => e.value.trim());
+}
+function refrescarCodigo(){
+  const codigo = componerCodigo(estado.proyecto.sitio, valoresSitio());
+  $("sitio-codigo").textContent = codigo || "—";
+  $("bt-sitio-seguir").disabled = !codigo;
+}
+
+const TIPO_BYTE = 1, TIPO_ASCII = 2, TIPO_LONG = 4, TIPO_RATIONAL = 5, TIPO_UNDEFINED = 7;
+const ANCHO_TIPO = {1:1, 2:1, 3:2, 4:4, 5:8, 7:1};
+
+function entradaTIFF(etiqueta, tipo, cuenta, bytes){
+  return {etiqueta: etiqueta, tipo: tipo, cuenta: cuenta, bytes: bytes};
+}
+const textoASCII = (texto) => {
+  const limpio = sinAcentos(String(texto)).replace(/[^\x20-\x7E]/g, "-") + "\0";
+  return new TextEncoder().encode(limpio);
+};
+const numeroLONG = (n) => {
+  const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n, true); return b;
+};
+const racional = (numerador, denominador) => {
+  const b = new Uint8Array(8); const v = new DataView(b.buffer);
+  v.setUint32(0, Math.round(numerador), true); v.setUint32(4, Math.round(denominador), true);
+  return b;
+};
+function gradosEXIF(valor){
+  const absoluto = Math.abs(valor);
+  const grados = Math.floor(absoluto);
+  const minutos = Math.floor((absoluto - grados) * 60);
+  const segundos = (absoluto - grados - minutos / 60) * 3600;
+  const partes = new Uint8Array(24);
+  partes.set(racional(grados, 1), 0);
+  partes.set(racional(minutos, 1), 8);
+  partes.set(racional(segundos * 1000, 1000), 16);   // tres decimales de segundo
+  return partes;
+}
+const fechaEXIF = (fecha) =>
+  fecha.getFullYear() + ":" + dosCifras(fecha.getMonth()+1) + ":" + dosCifras(fecha.getDate()) +
+  " " + dosCifras(fecha.getHours()) + ":" + dosCifras(fecha.getMinutes()) + ":" + dosCifras(fecha.getSeconds());
+
+function bloqueTIFF(principal, exif, gps){
+  const punteroExif = exif.length ? entradaTIFF(0x8769, TIPO_LONG, 1, numeroLONG(0)) : null;
+  const punteroGPS  = gps.length  ? entradaTIFF(0x8825, TIPO_LONG, 1, numeroLONG(0)) : null;
+  if(punteroExif) principal.push(punteroExif);
+  if(punteroGPS)  principal.push(punteroGPS);
+
+  const medida = (lista) => lista.length ? 2 + 12 * lista.length + 4 : 0;
+  const posicionExif = 8 + medida(principal);
+  const posicionGPS = posicionExif + medida(exif);
+  if(punteroExif) punteroExif.bytes = numeroLONG(posicionExif);
+  if(punteroGPS)  punteroGPS.bytes  = numeroLONG(posicionGPS);
+
+  let finDatos = posicionGPS + medida(gps);
+  [principal, exif, gps].forEach(lista => lista.forEach(entrada => {
+    const ancho = ANCHO_TIPO[entrada.tipo] * entrada.cuenta;
+    if(ancho > 4){
+      entrada.posicion = finDatos;
+      finDatos += ancho + (ancho % 2);        // los datos van en posicion par
+    }
+  }));
+
+  const total = finDatos;
+  const salida = new Uint8Array(total);
+  const vista = new DataView(salida.buffer);
+  salida[0] = 0x49; salida[1] = 0x49;
+  vista.setUint16(2, 42, true);
+  vista.setUint32(4, 8, true);
+
+  const escribirDirectorio = (lista, posicion) => {
+    if(!lista.length) return;
+    vista.setUint16(posicion, lista.length, true);
+    lista.sort((a, b) => a.etiqueta - b.etiqueta);   // EXIF pide las etiquetas en orden
+    lista.forEach((entrada, i) => {
+      const p = posicion + 2 + i * 12;
+      vista.setUint16(p, entrada.etiqueta, true);
+      vista.setUint16(p + 2, entrada.tipo, true);
+      vista.setUint32(p + 4, entrada.cuenta, true);
+      const ancho = ANCHO_TIPO[entrada.tipo] * entrada.cuenta;
+      if(ancho > 4){ vista.setUint32(p + 8, entrada.posicion, true); salida.set(entrada.bytes, entrada.posicion); }
+      else salida.set(entrada.bytes.slice(0, ancho), p + 8);
+    });
+    vista.setUint32(posicion + 2 + lista.length * 12, 0, true);   // no hay otro directorio detras
+  };
+  escribirDirectorio(principal, 8);
+  escribirDirectorio(exif, posicionExif);
+  escribirDirectorio(gps, posicionGPS);
+  return salida;
+}
+
+function segmentoEXIF(datos){
+  const fecha = datos.fecha || new Date();
+  const cuando = fechaEXIF(fecha);
+
+  const descripcion = [datos.serie, datos.sitio].filter(Boolean).join(" - ") || "sin identificar";
+  const comentario = [
+    datos.proyecto ? "Proyecto: " + datos.proyecto : "",
+    datos.serie ? "N. serie: " + datos.serie : "N. serie: (sin serie)",
+    datos.sitio ? "Localizacion: " + datos.sitio : "",
+    datos.casuistica ? "Clasificacion: " + datos.casuistica : "",
+    datos.grupo ? "Grupo: " + datos.grupo : "",
+    datos.tecnico ? "Tecnico: " + datos.tecnico : ""
+  ].filter(Boolean).join(" | ");
+
+  const principal = [
+    entradaTIFF(0x010E, TIPO_ASCII, textoASCII(descripcion).length, textoASCII(descripcion)),
+    entradaTIFF(0x0131, TIPO_ASCII, textoASCII(CREDITO).length, textoASCII(CREDITO)),
+    entradaTIFF(0x0132, TIPO_ASCII, 20, textoASCII(cuando))
+  ];
+
+  const cabeceraComentario = new TextEncoder().encode("ASCII\0\0\0");
+  const cuerpoComentario = new TextEncoder().encode(sinAcentos(comentario));
+  const bytesComentario = new Uint8Array(cabeceraComentario.length + cuerpoComentario.length);
+  bytesComentario.set(cabeceraComentario, 0);
+  bytesComentario.set(cuerpoComentario, cabeceraComentario.length);
+
+  const exif = [
+    entradaTIFF(0x9003, TIPO_ASCII, 20, textoASCII(cuando)),            // DateTimeOriginal
+    entradaTIFF(0x9004, TIPO_ASCII, 20, textoASCII(cuando)),            // DateTimeDigitized
+    entradaTIFF(0x9286, TIPO_UNDEFINED, bytesComentario.length, bytesComentario)
+  ];
+
+  const gps = [];
+  if(datos.lat !== null && datos.lat !== undefined && datos.lon !== null && datos.lon !== undefined){
+    gps.push(entradaTIFF(0x0000, TIPO_BYTE, 4, new Uint8Array([2,3,0,0])));
+    gps.push(entradaTIFF(0x0001, TIPO_ASCII, 2, textoASCII(datos.lat >= 0 ? "N" : "S")));
+    gps.push(entradaTIFF(0x0002, TIPO_RATIONAL, 3, gradosEXIF(datos.lat)));
+    gps.push(entradaTIFF(0x0003, TIPO_ASCII, 2, textoASCII(datos.lon >= 0 ? "E" : "W")));
+    gps.push(entradaTIFF(0x0004, TIPO_RATIONAL, 3, gradosEXIF(datos.lon)));
+    if(datos.precision) // el error de posicion en metros, tal y como lo da el movil
+      gps.push(entradaTIFF(0x001F, TIPO_RATIONAL, 1, racional(datos.precision * 100, 100)));
+  }
+
+  const tiff = bloqueTIFF(principal, exif, gps);
+  const marca = new TextEncoder().encode("Exif\0\0");
+  const longitud = 2 + marca.length + tiff.length;
+  const segmento = new Uint8Array(4 + marca.length + tiff.length);
+  segmento[0] = 0xFF; segmento[1] = 0xE1;            // APP1
+  segmento[2] = (longitud >> 8) & 0xFF;              // la longitud va al reves que el resto
+  segmento[3] = longitud & 0xFF;
+  segmento.set(marca, 4);
+  segmento.set(tiff, 4 + marca.length);
+  return segmento;
+}
+
+async function conEXIF(blob, datos){
+  try{
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    if(bytes[0] !== 0xFF || bytes[1] !== 0xD8) return blob;   // no es un JPEG
+    const segmento = segmentoEXIF(datos);
+    return new Blob([bytes.slice(0, 2), segmento, bytes.slice(2)], {type:"image/jpeg"});
+  }catch(e){
+    return blob;
+  }
+}
+
+const ESPERA_FOTO = 10000;        // ms antes de dar por perdida una foto
+let lienzoFoto = null;            // uno solo, reutilizado
+let disparando = false;
+
+function conLimite(promesa, ms, queEsperaba){
+  return Promise.race([
+    promesa,
+    new Promise((_, rechazar) =>
+      setTimeout(() => rechazar(new Error(queEsperaba)), ms))
+  ]);
+}
+
+async function hacerFoto(){
+  const video = $("video");
+  if(!video.videoWidth){ avisar("La cámara todavía no está lista.", "error"); return; }
+  if(disparando) return;          // un toque de mas no encola otra foto
+  disparando = true;
+  $("bt-disparar").disabled = true;
+  try{
+    if(!lienzoFoto) lienzoFoto = document.createElement("canvas");
+    lienzoFoto.width = video.videoWidth;
+    lienzoFoto.height = video.videoHeight;
+    lienzoFoto.getContext("2d").drawImage(video, 0, 0, lienzoFoto.width, lienzoFoto.height);
+
+    const crudo = await conLimite(
+      new Promise(r => lienzoFoto.toBlob(r, "image/jpeg", 0.88)),
+      ESPERA_FOTO, "el móvil no ha devuelto la foto");
+    if(!crudo) throw new Error("la foto ha salido vacía");
+
+    const blob = await conEXIF(crudo, {
+      fecha: new Date(),
+      proyecto: estado.proyecto ? estado.proyecto.nombre : "",
+      serie: estado.lectura ? estado.lectura.serie : "",
+      sitio: estado.sitio ? estado.sitio.codigo : "",
+      casuistica: estado.casuistica || "",
+      grupo: estado.grupoActivo || "",
+      tecnico: estado.tecnico || "",
+      lat: estado.gps ? estado.gps.lat : null,
+      lon: estado.gps ? estado.gps.lon : null,
+      precision: estado.gps ? estado.gps.precision : null
+    });
+    estado.fotos.push({blob: blob, url: URL.createObjectURL(blob), grupo: estado.grupoActivo || ""});
+    vibrar(30); pitar(1320, 0.05);
+    pintarMiniaturas();
+  }catch(error){
+    avisar("No se ha hecho la foto: " + (error && error.message ? error.message : error) +
+           ". Vuelve a intentarlo.", "error", 7000);
+    vibrar([60, 80, 60]);
+  }finally{
+    disparando = false;
+    $("bt-disparar").disabled = false;
+  }
+}
+
+function pintarMiniaturas(){
+  const caja = $("miniaturas");
+  caja.innerHTML = "";
+  caja.classList.toggle("oculto", estado.fotos.length === 0);
+  estado.fotos.forEach((foto, indice) => {
+    const envoltura = document.createElement("div");
+    envoltura.className = "miniatura";
+    const imagen = document.createElement("img");
+    imagen.src = foto.url;
+    imagen.alt = "Foto " + (indice+1);
+    const numero = document.createElement("span");
+    numero.className = "indice";
+    numero.textContent = dosCifras(indice+1);
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.className = "quitar";
+    quitar.textContent = "✕";
+    quitar.title = "Quitar esta foto";
+    quitar.addEventListener("click", () => {
+      URL.revokeObjectURL(foto.url);
+      estado.fotos.splice(indice,1);
+      pintarMiniaturas();
+    });
+    envoltura.appendChild(imagen); envoltura.appendChild(numero); envoltura.appendChild(quitar);
+    caja.appendChild(envoltura);
+  });
+  $("bt-terminar").textContent = estado.fotos.length
+    ? "Terminar (" + estado.fotos.length + ")" : "Terminar";
+  pintarGruposFoto();   // las cuentas por grupo cambian con cada foto
+}
+
+function pintarGruposFoto(){
+  const caja = $("grupos-foto");
+  const grupos = estado.proyecto ? estado.proyecto.fotos.grupos : [];
+  if(!grupos.length){ caja.classList.add("oculto"); return; }
+  caja.classList.remove("oculto");
+  caja.innerHTML = "";
+  if(grupos.indexOf(estado.grupoActivo) < 0) estado.grupoActivo = grupos[0];
+  grupos.forEach(grupo => {
+    const cuantas = estado.fotos.filter(f => f.grupo === grupo).length;
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = grupo === estado.grupoActivo ? "activo" : "";
+    boton.innerHTML = escaparHTML(grupo) +
+      '<span class="cuenta">' + (cuantas ? cuantas + (cuantas === 1 ? " foto" : " fotos") : "ninguna") + '</span>';
+    boton.addEventListener("click", () => {
+      estado.grupoActivo = grupo;
+      vibrar(20);
+      pintarGruposFoto();
+    });
+    caja.appendChild(boton);
+  });
+}
+
+function nombreFoto(fecha, serie, codigoSitio, grupo, indice){
+  const partes = [marcaHoraria(fecha)];
+  if(serie) partes.push(limpiarNombre(serie));
+  if(codigoSitio) partes.push(limpiarNombre(codigoSitio));
+  if(grupo) partes.push(limpiarNombre(grupo));
+  partes.push(dosCifras(indice));
+  return partes.join("_") + ".jpg";
+}
+
+function pintarCamposDatos(){
+  const proyecto = estado.proyecto;
+  $("datos-serie").textContent = estado.lectura ? estado.lectura.serie : "";
+  $("datos-sitio").textContent = estado.sitio ? estado.sitio.codigo : "";
+  const caja = $("campos-datos");
+  caja.innerHTML = "";
+  proyecto.datos.forEach(dato => {
+    const envoltura = document.createElement("div");
+    envoltura.className = "campo-dato";
+    const etiqueta = document.createElement("label");
+    etiqueta.textContent = dato.etiqueta;
+    const fila = document.createElement("div");
+    fila.className = "conunidad";
+    const entrada = document.createElement("input");
+    entrada.type = "text";          // NUNCA type=number: en un movil se come
+    entrada.autocomplete = "off";   // los decimales y las flechas estorban
+    if(dato.unidad) entrada.inputMode = "decimal";
+    entrada.value = estado.datos[dato.etiqueta] || "";
+    entrada.addEventListener("input", () => { estado.datos[dato.etiqueta] = entrada.value.trim(); });
+    fila.appendChild(entrada);
+    if(dato.unidad){
+      const unidad = document.createElement("span");
+      unidad.className = "unidad";
+      unidad.textContent = dato.unidad;
+      fila.appendChild(unidad);
+    }
+    envoltura.appendChild(etiqueta); envoltura.appendChild(fila);
+    caja.appendChild(envoltura);
+  });
+}
+
+function normalizarDecimal(texto){
+  const limpio = String(texto).trim();
+  if(/^-?\d+,\d+$/.test(limpio)) return limpio.replace(",", ".");
+  return limpio;
+}
+
+function empezarCaptura(){
+  estado.casuistica = "";
+  estado.lectura = null;
+  estado.sitio = null;
+  estado.datos = {};
+  estado.inicioCaptura = new Date();
+  estado.fotos.forEach(f => URL.revokeObjectURL(f.url));
+  estado.fotos = [];
+  if(estado.proyecto) estado.grupoActivo = estado.proyecto.fotos.grupos[0] || "";
+}
+
+async function guardarRegistro(){
+  const proyecto = estado.proyecto;
+  const fecha = (estado.lectura && estado.lectura.fecha) || estado.inicioCaptura || new Date();
+  const valores = estado.sitio ? estado.sitio.valores : [];
+  const codigoSitio = estado.sitio ? estado.sitio.codigo : "";
+
+  if(!estado.fotos.length){
+    const seguir = await confirmar("Sin fotos",
+      "Esto se guardaría sin ninguna foto. ¿Lo guardo igualmente?", "Guardar sin fotos");
+    if(!seguir) return;
+  }
+  const vacios = proyecto.fotos.grupos.filter(g => !estado.fotos.some(f => f.grupo === g));
+  if(estado.fotos.length && vacios.length){
+    const seguir = await confirmar("Falta " + (vacios.length === 1 ? "un grupo" : "grupos"),
+      "No hay ninguna foto en: " + vacios.join(", ") + ". ¿Guardo así?", "Guardar igualmente");
+    if(!seguir) return;
+  }
+
+  const datos = {};
+  proyecto.datos.forEach(d => {
+    const valor = normalizarDecimal(estado.datos[d.etiqueta] || "");
+    if(valor) datos[d.etiqueta] = valor;
+  });
+
+  const registro = {
+    id: nuevoId(),
+    proyectoId: proyecto.id,
+    serie: estado.lectura ? estado.lectura.serie : "",
+    formato: estado.lectura ? estado.lectura.formato : "",
+    manual: estado.lectura ? estado.lectura.manual : false,
+    casuistica: estado.casuistica || "",
+    tecnico: estado.tecnico || "",
+    fecha: fecha.toISOString(),
+    valores: valores,
+    codigoSitio: codigoSitio,
+    datos: datos,
+    lat: estado.gps ? estado.gps.lat : null,
+    lon: estado.gps ? estado.gps.lon : null,
+    precision: estado.gps ? estado.gps.precision : null,
+    nota: $("nota-modulo").value.trim(),
+    fotos: [],
+    exportado: null
+  };
+
+  const contador = {};
+  try{
+  for(let i = 0; i < estado.fotos.length; i++){
+    const grupo = estado.fotos[i].grupo || "";
+    contador[grupo] = (contador[grupo] || 0) + 1;
+    const nombre = nombreFoto(fecha, registro.serie, codigoSitio, grupo, contador[grupo]);
+    registro.fotos.push({nombre: nombre, grupo: grupo});
+    await guardarEn("fotos", {
+      id: nuevoId(), proyectoId: proyecto.id, registroId: registro.id,
+      nombre: nombre, grupo: grupo, orden: i+1, fecha: fecha.toISOString(),
+      blob: estado.fotos[i].blob, tamano: estado.fotos[i].blob.size
+    });
+  }
+  await guardarEn("registros", registro);
+  }catch(error){
+    const lleno = error && (error.name === "QuotaExceededError" ||
+                            /quota|space|storage/i.test(error.message || ""));
+    await avisarLargo(lleno ? "No queda sitio en el móvil" : "No se ha podido guardar",
+      lleno
+        ? "No cabe nada más. NO borres el proyecto: exporta ahora el ZIP y luego usa "
+          + "«Liberar espacio» para quitar las fotos ya exportadas."
+        : "El registro NO se ha guardado: " + (error && error.message ? error.message : error)
+          + ". Las fotos siguen aquí, vuelve a darle a Terminar.");
+    return;   // no se limpia nada: lo capturado sigue en pantalla
+  }
+
+  if(valores.length) proyecto.ultimoSitio = valores;
+  if(registro.casuistica) proyecto.ultimaCasuistica = registro.casuistica;
+  proyecto.recientes = proyecto.recientes || {};
+  proyecto.sitio.campos.forEach((campo, indice) => {
+    const valor = valores[indice];
+    if(!valor) return;
+    const lista = (proyecto.recientes[campo] || []).filter(v => v !== valor);
+    lista.unshift(valor);
+    proyecto.recientes[campo] = lista.slice(0, RECIENTES_POR_CAMPO);
+  });
+  await guardarEn("proyectos", proyecto);
+
+  estado.registrosCache.push(registro);
+  estado.ultimo = registro;
+  $("nota-modulo").value = "";
+  $("campo-nota").classList.add("oculto");
+  empezarCaptura();
+  pintarCabecera();
+  pintarNav();
+  pintarMiniaturas();
+  pintarUltimo();
+  pintarTiraCasuistica();
+  vibrar([40,60,40]); pitar(660, 0.12);
+  avisar("Guardado " + (registro.serie || "el registro") + " · " +
+         registro.fotos.length + (registro.fotos.length === 1 ? " foto" : " fotos"), "hecho");
+  mostrar(primerPaso());
+}
+
+function fichaUltimo(){
+  const r = estado.ultimo;
+  const proyecto = estado.proyecto;
+  const dato = (clave, valor, mono) =>
+    '<div class="dato"><span class="clave">' + escaparHTML(clave) + '</span><span class="valor' +
+    (mono ? " mono" : "") + '">' + escaparHTML(String(valor)) + '</span></div>';
+  return (r.casuistica ? dato(proyecto.tipo.etiqueta || "Clasificación", r.casuistica) : "") +
+    (r.serie ? dato(proyecto.serie.etiqueta || "N. de serie", r.serie, true) : "") +
+    (r.codigoSitio ? dato(proyecto.sitio.etiqueta || "Localización", r.codigoSitio, true) : "") +
+    dato("Hora", soloHora(new Date(r.fecha)), true) +
+    dato("Fotos", fotosDe(r).length) +
+    dato("En el proyecto", estado.registrosCache.length +
+         (estado.registrosCache.length === 1 ? " registro" : " registros"));
+}
+
+function pintarUltimo(){
+  const bloque = $("bloque-ultimo");
+  if(!estado.ultimo){ bloque.hidden = true; return; }
+  bloque.hidden = false;
+  $("ficha-ultimo").innerHTML = fichaUltimo();
+}
+
+async function descartarRegistro(){
+  const seguir = await confirmar("Descartar",
+    "Se pierden las " + estado.fotos.length + " fotos hechas y lo apuntado. "
+    + "No queda registrado.", "Descartar");
+  if(!seguir) return;
+  empezarCaptura();
+  $("nota-modulo").value = "";
+  $("campo-nota").classList.add("oculto");
+  pintarTiraCasuistica();
+  pintarMiniaturas();
+  mostrar(primerPaso());
+}
+
+let tablaCRC = null;
+function crc32(bytes){
+  if(!tablaCRC){
+    tablaCRC = new Uint32Array(256);
+    for(let i = 0; i < 256; i++){
+      let c = i;
+      for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      tablaCRC[i] = c >>> 0;
+    }
+  }
+  let suma = 0xFFFFFFFF;
+  for(let i = 0; i < bytes.length; i++){
+    suma = (suma >>> 8) ^ tablaCRC[(suma ^ bytes[i]) & 0xFF];
+  }
+  return (suma ^ 0xFFFFFFFF) >>> 0;
+}
+
+function fechaDOS(fecha){
+  return {
+    hora: (fecha.getHours() << 11) | (fecha.getMinutes() << 5) | Math.floor(fecha.getSeconds()/2),
+    dia:  ((fecha.getFullYear() - 1980) << 9) | ((fecha.getMonth()+1) << 5) | fecha.getDate()
+  };
+}
+
+function escritor(longitud){
+  const vista = new DataView(new ArrayBuffer(longitud));
+  let posicion = 0;
+  return {
+    u16(valor){ vista.setUint16(posicion, valor, true); posicion += 2; return this; },
+    u32(valor){ vista.setUint32(posicion, valor >>> 0, true); posicion += 4; return this; },
+    bytes(arreglo){ new Uint8Array(vista.buffer).set(arreglo, posicion); posicion += arreglo.length; return this; },
+    fin(){ return new Uint8Array(vista.buffer); }
+  };
+}
+
+async function construirZip(entradas, alProgresar){
+  const partes = [], central = [];
+  let desplazamiento = 0;
+  const codificador = new TextEncoder();
+
+  for(let i = 0; i < entradas.length; i++){
+    const entrada = entradas[i];
+    const nombre = codificador.encode(entrada.nombre);
+    const blob = entrada.datos instanceof Blob ? entrada.datos : new Blob([entrada.datos]);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const suma = crc32(bytes);
+    const marca = fechaDOS(entrada.fecha || new Date());
+
+    const cabecera = escritor(30 + nombre.length)
+      .u32(0x04034b50).u16(20).u16(0x0800).u16(0)     // 0x0800: nombres en UTF-8
+      .u16(marca.hora).u16(marca.dia)
+      .u32(suma).u32(bytes.length).u32(bytes.length)
+      .u16(nombre.length).u16(0).bytes(nombre).fin();
+
+    partes.push(cabecera, blob);
+    central.push({nombre, suma, tamano: bytes.length, marca, desplazamiento});
+    desplazamiento += cabecera.length + bytes.length;
+    if(alProgresar) await alProgresar(i + 1, entradas.length);
+  }
+
+  let tamanoCentral = 0;
+  const centrales = central.map(c => {
+    const registro = escritor(46 + c.nombre.length)
+      .u32(0x02014b50).u16(20).u16(20).u16(0x0800).u16(0)
+      .u16(c.marca.hora).u16(c.marca.dia)
+      .u32(c.suma).u32(c.tamano).u32(c.tamano)
+      .u16(c.nombre.length).u16(0).u16(0).u16(0).u16(0).u32(0)
+      .u32(c.desplazamiento).bytes(c.nombre).fin();
+    tamanoCentral += registro.length;
+    return registro;
+  });
+
+  const fin = escritor(22)
+    .u32(0x06054b50).u16(0).u16(0).u16(central.length).u16(central.length)
+    .u32(tamanoCentral).u32(desplazamiento).u16(0).fin();
+
+  return new Blob(partes.concat(centrales, [fin]), {type:"application/zip"});
+}
+
+function escaparXML(texto){
+  return String(texto === null || texto === undefined ? "" : texto)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&apos;")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"");   // el XML no admite estos, y algun lector los mete
+}
+
+function campoCSV(valor){
+  const texto = String(valor === null || valor === undefined ? "" : valor);
+  return /[",\n\r]/.test(texto) ? '"' + texto.replace(/"/g,'""') + '"' : texto;
+}
+
+function colorMarca(nombreVariable){
+  const valor = getComputedStyle(document.documentElement).getPropertyValue(nombreVariable).trim();
+  return valor || "#000000";
+}
+const colorARGB = (hex) => "FF" + hex.replace("#","").toUpperCase();          // Excel: AARRGGBB
+const colorKML  = (hex) => {                                                   // KML: aabbggrr
+  const h = hex.replace("#","");
+  return "ff" + h.slice(4,6).toLowerCase() + h.slice(2,4).toLowerCase() + h.slice(0,2).toLowerCase();
+};
+
+function definicionColumnas(proyecto){
+  const vacio = (v) => (v === null || v === undefined) ? "" : v;
+  const columnas = [
+    {titulo:"Fecha", saca: r => soloFecha(new Date(r.fecha))},
+    {titulo:"Hora",  saca: r => soloHora(new Date(r.fecha))}
+  ];
+
+  if(proyecto.serie.activo)
+    columnas.push({titulo: proyecto.serie.etiqueta || "N. serie", saca: r => r.serie || ""});
+
+  if(proyecto.tipo.activo)
+    columnas.push({titulo: proyecto.tipo.etiqueta || "Casuistica", saca: r => r.casuistica || ""});
+
+  if(proyecto.sitio.activo){
+    columnas.push({titulo: proyecto.sitio.etiqueta || "Localizacion", saca: r => r.codigoSitio || ""});
+    proyecto.sitio.campos.forEach((campo, i) => {
+      columnas.push({titulo: campo, saca: r => (r.valores && r.valores[i]) || ""});
+    });
+  }
+
+  proyecto.datos.forEach(dato => {
+    columnas.push({
+      titulo: dato.etiqueta + (dato.unidad ? " (" + dato.unidad + ")" : ""),
+      numero: !!dato.unidad,
+      saca: r => vacio(r.datos && r.datos[dato.etiqueta])
+    });
+  });
+
+  columnas.push(
+    {titulo:"Latitud",  numero:true, saca: r => r.lat === null || r.lat === undefined ? "" : r.lat.toFixed(7)},
+    {titulo:"Longitud", numero:true, saca: r => r.lon === null || r.lon === undefined ? "" : r.lon.toFixed(7)},
+    {titulo:"Precision GPS (m)", numero:true,
+     saca: r => r.precision === null || r.precision === undefined ? "" : r.precision.toFixed(1)},
+    {titulo:"Fotos", numero:true, saca: r => fotosDe(r).length}
+  );
+
+  proyecto.fotos.grupos.forEach(grupo => {
+    columnas.push({
+      titulo: "Fotos " + grupo, numero:true,
+      saca: r => fotosDe(r).filter(f => f.grupo === grupo).length
+    });
+  });
+
+  columnas.push(
+    {titulo:"Ficheros de foto", saca: r => fotosDe(r).map(f => f.nombre).join(" | ")},
+    {titulo:"Lectura", saca: r => r.serie ? (r.manual ? "manual" : r.formato) : "sin serie"},
+    {titulo:"Tecnico", saca: r => r.tecnico || ""},
+    {titulo:"Nota",    saca: r => r.nota || ""}
+  );
+  return columnas;
+}
+
+function fotosDe(registro){
+  if(Array.isArray(registro.fotos)) return registro.fotos;
+  if(Array.isArray(registro.nombresFotos))
+    return registro.nombresFotos.map(n => ({nombre:n, grupo:""}));
+  return [];
+}
+
+const columnasExport = (proyecto) => definicionColumnas(proyecto).map(c => c.titulo);
+const filaExport = (proyecto, registro) => definicionColumnas(proyecto).map(c => c.saca(registro));
+const esColumnaNumerica = (proyecto, indice) => !!definicionColumnas(proyecto)[indice].numero;
+
+function construirCSV(proyecto, registros){
+  const definicion = definicionColumnas(proyecto);
+  const lineas = [definicion.map(c => campoCSV(c.titulo)).join(",")];
+  registros.forEach(r => lineas.push(definicion.map(c => campoCSV(c.saca(r))).join(",")));
+  return "﻿" + lineas.join("\r\n") + "\r\n";   // BOM: si no, Excel se come los acentos
+}
+
+function construirKML(proyecto, registros, fechaExport){
+  const conGPS = registros.filter(r => r.lat !== null && r.lat !== undefined);
+  const marcas = conGPS.map(r => {
+    const fecha = new Date(r.fecha);
+    const descripcion = [
+      r.casuistica ? "Casuistica: " + r.casuistica : "",
+      r.tecnico ? "Tecnico: " + r.tecnico : "",
+      "Localizacion: " + r.codigoSitio,
+      "Fecha: " + soloFecha(fecha) + " " + soloHora(fecha),
+      "Fotos: " + fotosDe(r).length,
+      r.nota ? "Nota: " + r.nota : "",
+      r.precision ? "Precision GPS: " + r.precision.toFixed(1) + " m" : "",
+      fotosDe(r).map(f => f.nombre).join("\n")
+    ].filter(Boolean).join("\n");
+    return "  <Placemark>\n"
+      + "    <name>" + escaparXML(r.serie) + "</name>\n"
+      + "    <description>" + escaparXML(descripcion) + "</description>\n"
+      + "    <styleUrl>#modulo</styleUrl>\n"
+      + "    <TimeStamp><when>" + escaparXML(r.fecha) + "</when></TimeStamp>\n"
+      + "    <Point><coordinates>" + r.lon.toFixed(7) + "," + r.lat.toFixed(7) + ",0</coordinates></Point>\n"
+      + "  </Placemark>";
+  }).join("\n");
+
+  return '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + '<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document>\n'
+    + "  <name>" + escaparXML(proyecto.nombre) + "</name>\n"
+    + "  <description>" + escaparXML("Generado con " + HERRAMIENTA + " v" + VERSION + " el " + soloFecha(fechaExport)
+        + ". " + conGPS.length + " de " + registros.length + " registros con posicion GPS.") + "</description>\n"
+    + '  <Style id="modulo"><IconStyle><color>' + colorKML(colorMarca("--rojo")) + "</color><scale>1.1</scale>"
+    + "<Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle>"
+    + "<LabelStyle><scale>0.8</scale></LabelStyle></Style>\n"
+    + marcas + "\n</Document>\n</kml>\n";
+}
+
+function celdaXLSX(referencia, valor, esNumero, estilo){
+  const atributoEstilo = estilo ? ' s="' + estilo + '"' : "";
+  if(esNumero && valor !== "" && valor !== null && isFinite(Number(valor))){
+    return '<c r="' + referencia + '"' + atributoEstilo + '><v>' + Number(valor) + "</v></c>";
+  }
+  if(valor === "" || valor === null || valor === undefined) return '<c r="' + referencia + '"' + atributoEstilo + "/>";
+  return '<c r="' + referencia + '" t="inlineStr"' + atributoEstilo + "><is><t xml:space=\"preserve\">"
+       + escaparXML(valor) + "</t></is></c>";
+}
+function letraColumna(indice){          // 0 -> A, 26 -> AA
+  let texto = "", n = indice;
+  do{ texto = String.fromCharCode(65 + (n % 26)) + texto; n = Math.floor(n/26) - 1; }while(n >= 0);
+  return texto;
+}
+
+async function construirXLSX(proyecto, registros, fechaExport){
+  const definicion = definicionColumnas(proyecto);
+  const columnas = definicion.map(c => c.titulo);
+  const filas = [];
+  filas.push([{v:CREDITO.replace(/\s+·\s+/g," - "), s:2}]);
+  filas.push([{v:"Proyecto: " + proyecto.nombre + "   |   Exportado: " + soloFecha(fechaExport) + " " + soloHora(fechaExport)
+              + "   |   Modulos: " + registros.length}]);
+  filas.push([]);
+  filas.push(columnas.map(c => ({v:c, s:1})));
+  registros.forEach(r => {
+    const valores = definicion.map(c => c.saca(r));
+    filas.push(valores.map((v,i) => ({v:v, num:esColumnaNumerica(proyecto,i)})));
+  });
+
+  const filasXML = filas.map((fila, indiceFila) => {
+    const celdas = fila.map((celda, indiceColumna) =>
+      celdaXLSX(letraColumna(indiceColumna) + (indiceFila+1), celda.v, celda.num, celda.s)).join("");
+    return '<row r="' + (indiceFila+1) + '">' + celdas + "</row>";
+  }).join("");
+
+  const anchos = columnas.map((c,i) =>
+    '<col min="' + (i+1) + '" max="' + (i+1) + '" width="' + Math.min(46, Math.max(11, c.length + 4)) + '" customWidth="1"/>').join("");
+
+  const hoja = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + "<cols>" + anchos + "</cols>"
+    + '<sheetData>' + filasXML + "</sheetData></worksheet>";
+
+  const estilos = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<fonts count="3">'
+    + '<font><sz val="11"/><name val="Calibri"/></font>'
+    + '<font><b/><color rgb="' + colorARGB(colorMarca("--primario")) + '"/><sz val="11"/><name val="Calibri"/></font>'
+    + '<font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font>'
+    + "</fonts>"
+    + '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+    + '<fill><patternFill patternType="solid"><fgColor rgb="' + colorARGB(colorMarca("--primario")) + '"/><bgColor indexed="64"/></patternFill></fill>'
+    + '<fill><patternFill patternType="solid"><fgColor rgb="' + colorARGB(colorMarca("--azul-palido")) + '"/><bgColor indexed="64"/></patternFill></fill>'
+    + "</fills>"
+    + '<borders count="1"><border/></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="3">'
+    + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    + '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+    + '<xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+    + "</cellXfs>"
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+
+  const tipos = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    + '<Default Extension="xml" ContentType="application/xml"/>'
+    + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+    + "</Types>";
+
+  const relaciones = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+    + "</Relationships>";
+
+  const libro = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+    + 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    + '<sheets><sheet name="Modulos" sheetId="1" r:id="rId1"/></sheets></workbook>';
+
+  const relacionesLibro = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+    + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+    + "</Relationships>";
+
+  return construirZip([
+    {nombre:"[Content_Types].xml", datos:tipos, fecha:fechaExport},
+    {nombre:"_rels/.rels", datos:relaciones, fecha:fechaExport},
+    {nombre:"xl/workbook.xml", datos:libro, fecha:fechaExport},
+    {nombre:"xl/_rels/workbook.xml.rels", datos:relacionesLibro, fecha:fechaExport},
+    {nombre:"xl/styles.xml", datos:estilos, fecha:fechaExport},
+    {nombre:"xl/worksheets/sheet1.xml", datos:hoja, fecha:fechaExport}
+  ]);
+}
+
+function leemeExportacion(proyecto, registros, fotos, fechaExport, parte, partes){
+  const conGPS = registros.filter(r => r.lat !== null && r.lat !== undefined).length;
+  return [
+    "========================================================================",
+    "  " + sinAcentos(HERRAMIENTA).toUpperCase() + "  -  EXPORTACION",
+    "========================================================================",
+    "  Proyecto      : " + sinAcentos(proyecto.nombre),
+    "  Exportado el  : " + soloFecha(fechaExport) + " " + soloHora(fechaExport),
+    "  Generado con  : " + sinAcentos(CREDITO.replace(/\s+·\s+/g, "  -  ")),
+    "  Fichero       : parte " + parte + " de " + partes,
+    "",
+    "  Modulos registrados : " + registros.length,
+    "  Con posicion GPS    : " + conGPS,
+    "  Fotos en este ZIP   : " + fotos.length,
+    "",
+    "  QUE HAY AQUI",
+    "    *_datos_v" + VERSION + ".xlsx  Tabla de modulos para Excel.",
+    "    *_datos_v" + VERSION + ".csv   La misma tabla, separador COMA y",
+    "                                   punto decimal, para importar en un mapa.",
+    "    *_mapa_v" + VERSION + ".kml    Los modulos con GPS, listos para",
+    "                                   Google Earth o Google My Maps.",
+    "    Fotos\\                        Las fotos, con el nombre",
+    "                                   AAAAMMDD-HHMMSS_SERIE_LOCALIZACION_NN.jpg",
+    "",
+    "  PARA VERLOS EN UN MAPA",
+    "    Google My Maps (mymaps.google.com) > Crear mapa > Importar >",
+    "    arrastra el .kml, o el .csv indicando Latitud y Longitud como",
+    "    columnas de posicion y N. serie como titulo.",
+    "",
+    "  OJO CON EL CSV EN EXCEL",
+    "    Lleva separador coma porque lo tiene que leer un mapa. Si lo abres",
+    "    con doble clic en un Windows en espaniol, se vera todo en una",
+    "    columna: para trabajar en Excel usa el .xlsx, que ya viene hecho.",
+    "========================================================================",
+    ""
+  ].join("\r\n");
+}
+
+function repartirEnPartes(fotos, tope){
+  const partes = [[]];
+  let acumulado = 0;
+  fotos.forEach(foto => {
+    const tamano = foto.tamano || (foto.blob ? foto.blob.size : 0);
+    if(acumulado + tamano > tope && partes[partes.length-1].length){
+      partes.push([]); acumulado = 0;
+    }
+    partes[partes.length-1].push(foto);
+    acumulado += tamano;
+  });
+  return partes;
+}
+
+function descargarFichero(nombre, blob){
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombre;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 120000);
+}
+
+async function compartirFichero(nombre, blob){
+  const fichero = new File([blob], nombre, {type: blob.type});
+  if(navigator.canShare && navigator.canShare({files:[fichero]})){
+    try{ await navigator.share({files:[fichero], title:nombre}); return true; }
+    catch(e){ return false; }
+  }
+  return false;
+}
+
+function ofrecerCompartir(){
+  if(!estado.ultimoZip) return;
+  let fichero;
+  try{ fichero = new File([estado.ultimoZip.blob], estado.ultimoZip.nombre, {type:"application/zip"}); }
+  catch(e){ return; }
+  if(!(navigator.canShare && navigator.canShare({files:[fichero]}))) return;
+  const boton = document.createElement("button");
+  boton.type = "button"; boton.className = "btn"; boton.style.marginTop = "8px";
+  boton.textContent = "Compartir " + estado.ultimoZip.nombre;
+  boton.addEventListener("click", () => compartirFichero(estado.ultimoZip.nombre, estado.ultimoZip.blob));
+  $("mensaje-export").appendChild(boton);
+}
+
+function pasoProgreso(hechos, total, texto){
+  const barra = $("progreso-export");
+  barra.hidden = false;
+  barra.firstElementChild.style.width = (total ? Math.round(100*hechos/total) : 0) + "%";
+  $("mensaje-export").innerHTML = '<span class="pildora">' + escaparHTML(texto) + "</span>";
+}
+
+async function exportarProyecto(modo){
+  const proyecto = estado.proyecto;
+  const registros = estado.registrosCache.slice().sort((a,b) => a.fecha < b.fecha ? -1 : 1);
+  if(!registros.length){ avisar("Este proyecto no tiene ningún módulo todavía.", "error"); return; }
+
+  const fechaExport = new Date();
+  const sello = selloFichero(fechaExport);
+  const base = sello + "_" + limpiarNombre(proyecto.nombre)
+             + (estado.tecnico ? "_" + limpiarNombre(estado.tecnico) : "");
+  const fotos = modo === "todo" ? await leerTodo("fotos","porProyecto",proyecto.id) : [];
+  fotos.sort((a,b) => a.nombre < b.nombre ? -1 : 1);
+
+  const grupos = modo === "todo" ? repartirEnPartes(fotos, TOPE_ZIP) : [[]];
+  const totalPartes = grupos.length;
+
+  $("bt-export-zip").disabled = true;
+  try{
+    for(let indiceParte = 0; indiceParte < totalPartes; indiceParte++){
+      const numeroParte = indiceParte + 1;
+      const sufijo = totalPartes > 1 ? "_parte" + numeroParte + "de" + totalPartes : "";
+      const carpeta = base + "/";
+      const entradas = [];
+
+      if(indiceParte === 0){
+        pasoProgreso(0, 1, "Preparando Excel, CSV y mapa…");
+        const xlsx = await construirXLSX(proyecto, registros, fechaExport);
+        entradas.push({nombre: carpeta + base + "_datos_v" + VERSION + ".xlsx", datos: xlsx, fecha: fechaExport});
+        entradas.push({nombre: carpeta + base + "_datos_v" + VERSION + ".csv",
+                       datos: construirCSV(proyecto, registros), fecha: fechaExport});
+        entradas.push({nombre: carpeta + base + "_mapa_v" + VERSION + ".kml",
+                       datos: construirKML(proyecto, registros, fechaExport), fecha: fechaExport});
+      }
+      entradas.push({nombre: carpeta + "LEEME_exportacion.txt",
+                     datos: leemeExportacion(proyecto, registros, grupos[indiceParte], fechaExport, numeroParte, totalPartes),
+                     fecha: fechaExport});
+      grupos[indiceParte].forEach(foto => {
+        entradas.push({nombre: carpeta + "Fotos/" + foto.nombre, datos: foto.blob,
+                       fecha: new Date(foto.fecha || Date.now())});
+      });
+
+      const zip = await construirZip(entradas, async (hechos, total) => {
+        pasoProgreso(hechos, total, "Empaquetando parte " + numeroParte + " de " + totalPartes
+                     + " · " + hechos + "/" + total);
+        await new Promise(r => setTimeout(r, 0));
+      });
+
+      descargarFichero(base + sufijo + ".zip", zip);
+      estado.ultimoZip = {nombre: base + sufijo + ".zip", blob: zip};
+      await new Promise(r => setTimeout(r, 600));   // el movil encadena mal dos descargas seguidas
+    }
+
+    for(const registro of registros){
+      registro.exportado = fechaExport.toISOString();
+      await guardarEn("registros", registro);
+    }
+    proyecto.exportado = fechaExport.toISOString();
+    await guardarEn("proyectos", proyecto);
+
+    $("progreso-export").hidden = true;
+    $("mensaje-export").innerHTML = '<div class="nota-aviso">Descargado '
+      + (totalPartes > 1 ? totalPartes + " ficheros ZIP" : "el ZIP")
+      + ". Mira la carpeta de Descargas del móvil. Las fotos siguen aquí hasta que las borres.</div>";
+    ofrecerCompartir();
+    avisar("Exportación terminada", "hecho");
+    await pintarExportar();
+  }catch(error){
+    $("progreso-export").hidden = true;
+    $("mensaje-export").innerHTML = '<div class="nota-error">No se ha podido terminar la exportación: '
+      + escaparHTML(error && error.message ? error.message : error)
+      + '. Prueba a exportar sólo los datos, o a partirlo borrando antes las fotos ya exportadas.</div>';
+  }finally{
+    $("bt-export-zip").disabled = false;
+  }
+}
+
+async function pintarExportar(){
+  const proyecto = estado.proyecto;
+  if(!proyecto){ $("ficha-exportar").innerHTML = '<div class="nota-aviso">Abre un proyecto primero.</div>'; return; }
+  const registros = estado.registrosCache;
+  const fotos = await leerTodo("fotos","porProyecto",proyecto.id);
+  const bytes = fotos.reduce((suma,f) => suma + (f.tamano||0), 0);
+  const conGPS = registros.filter(r => r.lat !== null && r.lat !== undefined).length;
+  const partes = repartirEnPartes(fotos, TOPE_ZIP).length;
+
+  $("ficha-exportar").innerHTML =
+    '<div class="dato"><span class="clave">Proyecto</span><span class="valor">' + escaparHTML(proyecto.nombre) + '</span></div>' +
+    '<div class="dato"><span class="clave">Módulos</span><span class="valor">' + registros.length + '</span></div>' +
+    '<div class="dato"><span class="clave">Con GPS</span><span class="valor">' + conGPS + ' de ' + registros.length + '</span></div>' +
+    '<div class="dato"><span class="clave">Fotos</span><span class="valor">' + fotos.length + ' · ' + tamanoLegible(bytes) + '</span></div>' +
+    '<div class="dato"><span class="clave">ZIP que saldrán</span><span class="valor">' + (fotos.length ? partes : 1) + '</span></div>';
+
+  $("lista-export").innerHTML = "";
+  const botonDatos = document.createElement("button");
+  botonDatos.type = "button"; botonDatos.className = "btn"; botonDatos.style.marginBottom = "8px";
+  botonDatos.textContent = "Sólo datos (Excel + CSV + KML)";
+  botonDatos.addEventListener("click", async () => {
+    const conFotos = (await leerTodo("fotos", "porProyecto", estado.proyecto.id)).length;
+    if(conFotos){
+      const seguir = await confirmar("Esto va SIN las " + conFotos + " fotos",
+        "Baja solo el Excel, el CSV y el KML.<br><br><b>Las fotos no van dentro.</b> " +
+        "Si luego las sacas del carrete del móvil pierden su nombre y ya no se puede " +
+        "saber de qué módulo es cada una.<br><br>Para llevártelo todo, usa " +
+        "«Descargar ZIP».", "Bajar solo los datos");
+      if(!seguir) return;
+    }
+    exportarProyecto("datos");
+  });
+  $("lista-export").appendChild(botonDatos);
+
+}
+
+async function borrarFotosExportadas(){
+  const proyecto = estado.proyecto;
+  if(!proyecto) return;
+  const registrosExportados = estado.registrosCache.filter(r => r.exportado);
+  const idsExportados = new Set(registrosExportados.map(r => r.id));
+  const fotos = (await leerTodo("fotos","porProyecto",proyecto.id)).filter(f => idsExportados.has(f.registroId));
+  if(!fotos.length){ avisar("No hay fotos exportadas que borrar.", "error"); return; }
+  const bytes = fotos.reduce((suma,f) => suma + (f.tamano||0), 0);
+  const seguir = await confirmar("Borrar fotos exportadas",
+    "Se borran <b>" + fotos.length + " fotos</b> (" + tamanoLegible(bytes) + ") de módulos ya exportados.<br><br>"
+    + "Comprueba antes que el ZIP está de verdad en el ordenador: aquí ya no habrá copia. "
+    + "Los datos de los módulos se conservan.", "Borrar fotos");
+  if(!seguir) return;
+  for(const foto of fotos) await borrarDe("fotos", foto.id);
+  await pintarExportar();
+  avisar(fotos.length + " fotos borradas", "hecho");
+}
+
+async function pintarRegistros(){
+  const caja = $("lista-registros");
+  const resumen = $("resumen-registros");
+  if(!estado.proyecto){
+    resumen.innerHTML = '<div class="nota-aviso">Abre un proyecto para ver sus registros.</div>';
+    caja.innerHTML = ""; return;
+  }
+  const todos = estado.registrosCache;
+  const filtro = estado.filtroRegistros.trim().toLowerCase();
+  const vistos = filtro ? todos.filter(r => textoDeRegistro(r).indexOf(filtro) >= 0) : todos;
+
+  const fotos = todos.reduce((suma, r) => suma + fotosDe(r).length, 0);
+  resumen.innerHTML =
+    '<div class="dato"><span class="clave">En este proyecto</span><span class="valor">' +
+      todos.length + (todos.length === 1 ? " registro" : " registros") + "  ·  " +
+      fotos + (fotos === 1 ? " foto" : " fotos") + '</span></div>' +
+    (filtro ? '<div class="dato"><span class="clave">Con el filtro</span><span class="valor">' +
+      vistos.length + " de " + todos.length + '</span></div>' : "");
+
+  if(!todos.length){
+    caja.innerHTML = '<div class="nota-aviso">Todavía no hay nada capturado. ' +
+      'Dale a Capturar y empieza.</div>';
+    return;
+  }
+  if(!vistos.length){
+    caja.innerHTML = '<div class="nota-aviso">Nada coincide con «' +
+      escaparHTML(estado.filtroRegistros) + '».</div>';
+    return;
+  }
+
+  caja.innerHTML = "";
+  const recortados = vistos.length > TOPE_LISTA;
+  const aPintar = recortados ? vistos.slice(-TOPE_LISTA) : vistos;
+  aPintar.slice().reverse().forEach(registro => {
+    const numero = todos.indexOf(registro) + 1;
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "registro" + (registro.exportado ? " exportado" : "");
+    const cuantas = fotosDe(registro).length;
+    const segunda = [
+      registro.casuistica,
+      registro.codigoSitio,
+      soloHora(new Date(registro.fecha))
+    ].filter(Boolean).join("  ·  ");
+    boton.innerHTML =
+      '<span class="orden">' + numero + '</span>' +
+      '<span class="cuerpo">' +
+        '<span class="principal">' + escaparHTML(registro.serie || "(sin serie)") + '</span>' +
+        '<span class="secundario">' + escaparHTML(segunda) + '</span>' +
+      '</span>' +
+      '<span class="fotos-cuenta">' + cuantas + (cuantas === 1 ? " foto" : " fotos") + '</span>';
+    boton.addEventListener("click", () => abrirRegistro(registro.id));
+    caja.appendChild(boton);
+  });
+  if(recortados){
+    const nota = document.createElement("div");
+    nota.className = "nota-aviso";
+    nota.textContent = "Se ven los " + TOPE_LISTA + " últimos de " + vistos.length +
+      ". Busca para encontrar los demás; en el Excel están todos.";
+    caja.appendChild(nota);
+  }
+}
+
+const textoDeRegistro = (r) => [
+  r.serie, r.casuistica, r.codigoSitio, r.nota, r.tecnico
+].concat(Object.keys(r.datos || {}).map(k => r.datos[k])).join(" ").toLowerCase();
+
+async function abrirRegistro(id){
+  const registro = estado.registrosCache.filter(r => r.id === id)[0];
+  if(!registro) return;
+  const proyecto = estado.proyecto;
+  $("vr-titulo").textContent = registro.serie || "Registro sin número de serie";
+
+  const filas = [];
+  const dato = (clave, valor) => filas.push(
+    '<div class="dato"><span class="clave">' + escaparHTML(clave) +
+    '</span><span class="valor">' + escaparHTML(String(valor)) + '</span></div>');
+
+  const fecha = new Date(registro.fecha);
+  dato("Cuándo", soloFecha(fecha) + "  " + soloHora(fecha));
+  if(registro.casuistica) dato(proyecto.tipo.etiqueta || "Clasificación", registro.casuistica);
+  if(registro.codigoSitio) dato(proyecto.sitio.etiqueta || "Localización", registro.codigoSitio);
+  proyecto.datos.forEach(d => {
+    const valor = registro.datos && registro.datos[d.etiqueta];
+    if(valor) dato(d.etiqueta, valor + (d.unidad ? " " + d.unidad : ""));
+  });
+  if(registro.lat !== null && registro.lat !== undefined)
+    dato("GPS", registro.lat.toFixed(6) + ", " + registro.lon.toFixed(6) +
+                (registro.precision ? "  (±" + registro.precision.toFixed(0) + " m)" : ""));
+  if(registro.tecnico) dato("Técnico", registro.tecnico);
+  if(registro.nota) dato("Nota", registro.nota);
+  dato("Exportado", registro.exportado ? soloFecha(new Date(registro.exportado)) : "todavía no");
+
+  $("vr-cuerpo").innerHTML = '<div class="bloque">' + filas.join("") + '</div>' +
+    '<div class="bloque"><h2>Fotos</h2><div class="miniaturas" id="vr-fotos">' +
+    '<span style="color:var(--texto-suave);font-size:.85rem">Cargando…</span></div></div>';
+  abrirVelo("velo-registro");
+
+  const todas = (await leerTodo("fotos", "porRegistro", registro.id))
+    .sort((a, b) => a.orden - b.orden);
+  const caja = $("vr-fotos");
+  if(!caja) return;
+  if(!todas.length){ caja.innerHTML = '<span style="color:var(--texto-suave);font-size:.85rem">Sin fotos.</span>'; }
+  else{
+    caja.innerHTML = "";
+    todas.forEach(foto => {
+      const envoltura = document.createElement("div");
+      envoltura.className = "miniatura";
+      const imagen = document.createElement("img");
+      imagen.src = URL.createObjectURL(foto.blob);
+      imagen.alt = foto.nombre;
+      urlsDelModal.push(imagen.src);
+      envoltura.appendChild(imagen);
+      if(foto.grupo){
+        const etiqueta = document.createElement("span");
+        etiqueta.className = "marca";
+        etiqueta.textContent = foto.grupo;
+        envoltura.appendChild(etiqueta);
+      }
+      caja.appendChild(envoltura);
+    });
+  }
+  $("bt-borrar-registro").onclick = () => borrarRegistro(registro.id);
+}
+
+const urlsDelModal = [];
+function cerrarModalRegistro(){
+  while(urlsDelModal.length) URL.revokeObjectURL(urlsDelModal.pop());
+  cerrarVelo("velo-registro");
+}
+
+async function borrarRegistro(id){
+  const registro = estado.registrosCache.filter(r => r.id === id)[0];
+  if(!registro) return;
+  const cuantas = fotosDe(registro).length;
+  const seguir = await confirmar("Borrar el registro",
+    "Se borra " + (registro.serie || "el registro") + " y sus " + cuantas +
+    (cuantas === 1 ? " foto" : " fotos") + ". No se puede deshacer.", "Borrar");
+  if(!seguir) return;
+
+  const fotos = await leerTodo("fotos", "porRegistro", id);
+  for(const foto of fotos) await borrarDe("fotos", foto.id);
+  await borrarDe("registros", id);
+  estado.registrosCache = estado.registrosCache.filter(r => r.id !== id);
+  if(estado.ultimo && estado.ultimo.id === id) estado.ultimo = null;
+  cerrarModalRegistro();
+  pintarCabecera();
+  pintarNav();
+  await pintarRegistros();
+  avisar("Registro borrado", "hecho");
+}
+
+async function pintarProyecto(){
+  const proyectos = (await leerTodo("proyectos")).sort((a,b) => b.creado.localeCompare(a.creado));
+  const registros = await leerTodo("registros");
+  const porProyecto = {};
+  for(const proyecto of proyectos){
+    const suyas = await leerTodo("fotos", "porProyecto", proyecto.id);
+    porProyecto[proyecto.id] = {
+      fotos: suyas.length,
+      bytes: suyas.reduce((suma, f) => suma + (f.tamano || 0), 0)
+    };
+  }
+  const cuenta = (id) => ({
+    registros: registros.filter(r => r.proyectoId === id).length,
+    fotos: (porProyecto[id] || {}).fotos || 0,
+    bytes: (porProyecto[id] || {}).bytes || 0
+  });
+
+  const ficha = $("ficha-proyecto");
+  if(estado.proyecto){
+    const p = estado.proyecto;
+    const c = cuenta(p.id);
+    const pasos = pasosDe(p).map(paso => nombrePaso(p, paso)).join("  →  ");
+    const dato = (clave, valor) =>
+      '<div class="dato"><span class="clave">' + escaparHTML(clave) +
+      '</span><span class="valor">' + valor + '</span></div>';
+    ficha.innerHTML =
+      dato("Nombre", escaparHTML(p.nombre)) +
+      dato("Recorrido en campo", escaparHTML(pasos)) +
+      (p.tipo.activo ? dato(p.tipo.etiqueta, escaparHTML(p.tipo.opciones.join(" · "))) : "") +
+      (p.sitio.activo ? dato("Campos de " + p.sitio.etiqueta.toLowerCase(),
+                             escaparHTML(p.sitio.campos.join(" · "))) : "") +
+      (p.datos.length ? dato("Datos que se apuntan",
+         escaparHTML(p.datos.map(d => d.etiqueta + (d.unidad ? " (" + d.unidad + ")" : "")).join(" · "))) : "") +
+      (p.fotos.grupos.length ? dato("Grupos de foto", escaparHTML(p.fotos.grupos.join(" · "))) : "") +
+      dato("Capturado", c.registros + (c.registros === 1 ? " registro" : " registros") +
+                        "  ·  " + c.fotos + " fotos  ·  " + tamanoLegible(c.bytes)) +
+      dato("Última exportación", p.exportado
+        ? soloFecha(new Date(p.exportado)) + " " + soloHora(new Date(p.exportado))
+        : "todavía no");
+  }else{
+    ficha.innerHTML = '<div class="nota-aviso">No hay ningún proyecto abierto. Crea uno o abre ' +
+      'uno de la lista: todo lo que captures se guarda dentro del proyecto abierto.</div>';
+  }
+
+  const lista = $("lista-proyectos");
+  lista.innerHTML = "";
+  if(!proyectos.length) lista.innerHTML = '<div class="pildora">Todavía no hay proyectos</div>';
+  proyectos.forEach(proyecto => {
+    const c = cuenta(proyecto.id);
+    const abierto = estado.proyecto && estado.proyecto.id === proyecto.id;
+    const tarjeta = document.createElement("div");
+    tarjeta.className = "tarjeta" + (abierto ? " activa" : "");
+    const plantilla = plantillaPorId(proyecto.plantilla);
+    tarjeta.innerHTML =
+      '<div class="cuerpo"><div class="nombre">' + escaparHTML(proyecto.nombre) + '</div>' +
+      '<div class="detalle">' + escaparHTML(plantilla.nombre) + ' · ' + c.registros + ' registros · ' +
+      c.fotos + ' fotos · ' + tamanoLegible(c.bytes) +
+      ' · creado ' + soloFecha(new Date(proyecto.creado)) + '</div></div>';
+    const abrir = document.createElement("button");
+    abrir.type = "button"; abrir.className = "btn estrecho";
+    abrir.textContent = abierto ? "Abierto" : "Abrir";
+    abrir.disabled = abierto;
+    abrir.addEventListener("click", () => abrirProyecto(proyecto.id));
+    const borrar = document.createElement("button");
+    borrar.type = "button"; borrar.className = "btn peligro estrecho"; borrar.textContent = "Borrar";
+    borrar.addEventListener("click", () => borrarProyecto(proyecto, c));
+    tarjeta.appendChild(abrir); tarjeta.appendChild(borrar);
+    lista.appendChild(tarjeta);
+  });
+}
+
+async function abrirProyecto(id){
+  const proyecto = (await leerTodo("proyectos")).filter(p => p.id === id)[0];
+  if(!proyecto){ avisar("Ese proyecto ya no está.", "error"); return; }
+  const faltas = completarProyecto(proyecto);
+  if(faltas.length){
+    avisar("Al proyecto le faltaba: " + faltas.join(", ") + ". Se ha completado con lo de defectos.", "aviso");
+    await guardarEn("proyectos", proyecto);
+  }
+  estado.proyecto = proyecto;
+  estado.registrosCache = (await leerTodo("registros", "porProyecto", id))
+    .sort((a,b) => a.fecha.localeCompare(b.fecha));
+  estado.ultimo = estado.registrosCache[estado.registrosCache.length - 1] || null;
+  estado.casuistica = ""; estado.lectura = null; estado.sitio = null; estado.datos = {};
+  estado.grupoActivo = proyecto.fotos.grupos[0] || "";
+  recordar("proyecto_abierto", id);
+  pintarCabecera();
+  await mostrar(primerPaso());
+}
+
+async function borrarProyecto(proyecto, c){
+  const seguir = await confirmar("Borrar el proyecto",
+    "Se borra «" + proyecto.nombre + "» con sus " + c.registros + " registros y sus " +
+    c.fotos + " fotos (" + tamanoLegible(c.bytes) + "). No se puede deshacer. " +
+    (proyecto.exportado ? "" : "OJO: este proyecto no se ha exportado nunca."), "Borrar todo");
+  if(!seguir) return;
+  for(const foto of await leerTodo("fotos", "porProyecto", proyecto.id)) await borrarDe("fotos", foto.id);
+  for(const r of await leerTodo("registros", "porProyecto", proyecto.id)) await borrarDe("registros", r.id);
+  await borrarDe("proyectos", proyecto.id);
+  if(estado.proyecto && estado.proyecto.id === proyecto.id){
+    estado.proyecto = null; estado.registrosCache = []; estado.ultimo = null;
+    recordar("proyecto_abierto", "");
+  }
+  pintarCabecera(); pintarNav();
+  await pintarProyecto();
+  avisar("Proyecto borrado", "hecho");
+}
+
+let plantillaElegida = "defectos";
+
+function pintarPlantillas(){
+  const caja = $("np-plantillas");
+  caja.innerHTML = "";
+  PLANTILLAS.forEach(plantilla => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = plantilla.id === plantillaElegida ? "activo" : "";
+    boton.innerHTML = '<div class="nombre">' + escaparHTML(plantilla.nombre) + '</div>' +
+                      '<div class="que">' + escaparHTML(plantilla.que) + '</div>';
+    boton.addEventListener("click", () => { plantillaElegida = plantilla.id; volcarPlantilla(); });
+    caja.appendChild(boton);
+  });
+}
+
+function volcarPlantilla(){
+  const forma = plantillaPorId(plantillaElegida).arma();
+  $("np-usa-tipo").checked = forma.tipo.activo;
+  $("np-etiqueta-tipo").value = forma.tipo.etiqueta;
+  $("np-casuisticas").value = forma.tipo.opciones.join("\n");
+  $("np-usa-serie").checked = forma.serie.activo;
+  $("np-etiqueta-serie").value = forma.serie.etiqueta;
+  $("np-serie-opcional").checked = forma.serie.opcional;
+  $("np-usa-sitio").checked = forma.sitio.activo;
+  $("np-etiqueta-sitio").value = forma.sitio.etiqueta;
+  $("np-campos").value = forma.sitio.campos.join("\n");
+  $("np-iniciales").checked = forma.sitio.usarIniciales;
+  $("np-datos").value = forma.datos.map(d => d.etiqueta + (d.unidad ? " | " + d.unidad : "")).join("\n");
+  $("np-grupos").value = forma.fotos.grupos.join("\n");
+  pintarPlantillas();
+  refrescarEjemploCodigo();
+}
+
+const lineasDe = (id) => $(id).value.split("\n").map(l => l.trim()).filter(Boolean);
+
+function inicialesRepetidas(campos){
+  const letras = campos.map(c => limpiarCodigo(c).slice(0,1).toUpperCase()).filter(Boolean);
+  const repes = letras.filter((l, i) => letras.indexOf(l) !== i);
+  return repes.filter((l, i) => repes.indexOf(l) === i);
+}
+
+function refrescarEjemploCodigo(){
+  const campos = lineasDe("np-campos");
+  const iniciales = $("np-iniciales").checked;
+  const sitio = {campos: campos, usarIniciales: iniciales};
+  $("np-ejemplo").textContent = campos.length
+    ? componerCodigo(sitio, campos.map((c, i) => String(i + 1)))
+    : "—";
+
+  const repetidas = inicialesRepetidas(campos);
+  const aviso = $("np-aviso-iniciales");
+  if(iniciales && repetidas.length){
+    aviso.hidden = false;
+    aviso.textContent = "Ojo: hay campos que empiezan por la misma letra (" +
+      repetidas.join(", ") +
+      "). El código saldrá ambiguo; cámbiales el nombre o quita las iniciales.";
+  }else aviso.hidden = true;
+}
+
+function abrirNuevoProyecto(){
+  plantillaElegida = "defectos";
+  $("np-nombre").value = "";
+  volcarPlantilla();
+  abrirVelo("velo-nuevo");
+}
+
+async function crearProyecto(){
+  const nombre = $("np-nombre").value.trim();
+  if(!nombre){ avisar("Ponle un nombre al proyecto.", "error"); return; }
+
+  const opciones = lineasDe("np-casuisticas");
+  const usaTipo = $("np-usa-tipo").checked;
+  if(usaTipo && !opciones.length){
+    avisar("Has dejado el paso de clasificación encendido pero sin opciones.", "error"); return;
+  }
+  if(opciones.length > TOPE_CASUISTICAS){
+    avisar("Como mucho " + TOPE_CASUISTICAS + " opciones: con más no caben en botones grandes.", "error");
+    return;
+  }
+  const campos = lineasDe("np-campos");
+  const usaSitio = $("np-usa-sitio").checked;
+  if(usaSitio && !campos.length){
+    avisar("Has dejado la localización encendida pero sin campos.", "error"); return;
+  }
+  if(!usaTipo && !usaSitio && !$("np-usa-serie").checked){
+    avisar("Así solo quedarían las fotos, sin nada que las identifique.", "error"); return;
+  }
+
+  const datos = lineasDe("np-datos").map(linea => {
+    const trozos = linea.split("|");
+    return {etiqueta: trozos[0].trim(), unidad: (trozos[1] || "").trim()};
+  }).filter(d => d.etiqueta);
+
+  const proyecto = {
+    id: nuevoId(),
+    nombre: nombre,
+    creado: new Date().toISOString(),
+    version: VERSION,
+    plantilla: plantillaElegida,
+    tipo:  {activo: usaTipo, etiqueta: $("np-etiqueta-tipo").value.trim() || "Clasificación",
+            opciones: opciones},
+    serie: {activo: $("np-usa-serie").checked,
+            etiqueta: $("np-etiqueta-serie").value.trim() || "N. de serie",
+            opcional: $("np-serie-opcional").checked},
+    sitio: {activo: usaSitio, etiqueta: $("np-etiqueta-sitio").value.trim() || "Localización",
+            campos: campos, usarIniciales: $("np-iniciales").checked},
+    datos: datos,
+    fotos: {grupos: lineasDe("np-grupos")},
+    ultimaCasuistica: "",
+    recientes: {},
+    ultimoSitio: [],
+    exportado: null
+  };
+  await guardarEn("proyectos", proyecto);
+  if(navigator.storage && navigator.storage.persist){ try{ await navigator.storage.persist(); }catch(e){} }
+  cerrarVelo("velo-nuevo");
+  await abrirProyecto(proyecto.id);
+  avisar("Proyecto creado", "hecho");
+}
+
+async function pintarAjustes(){
+  $("aj-tecnico").value = estado.tecnico;
+  $("aj-aviso-tecnico").hidden = !!estado.tecnico;
+  $("bt-tema").textContent = temaActual() === "oscuro" ? "Cambiar a tema claro" : "Cambiar a tema oscuro";
+  let texto = "El navegador no informa del espacio disponible.";
+  if(navigator.storage && navigator.storage.estimate){
+    const e = await navigator.storage.estimate();
+    const persistente = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+    texto =
+      '<div class="dato"><span class="clave">Usado por la herramienta</span><span class="valor">' + tamanoLegible(e.usage) + '</span></div>' +
+      '<div class="dato"><span class="clave">Disponible</span><span class="valor">' + tamanoLegible(e.quota - e.usage) + '</span></div>' +
+      '<div class="dato"><span class="clave">Almacenamiento persistente</span><span class="valor">' +
+        (persistente ? '<span class="pildora ok">Concedido</span>'
+                     : '<span class="pildora aviso">No concedido</span>') + '</span></div>';
+  }
+  $("aj-espacio").innerHTML = texto;
+}
+
+function guardarTecnico(nombre){
+  estado.tecnico = nombre.trim();
+  recordar("tecnico", estado.tecnico);
+  $("aj-aviso-tecnico").hidden = !!estado.tecnico;
+  pintarCabecera();
+}
+
+function proyectoDePrueba(id){
+  const forma = plantillaPorId(id || "defectos").arma();
+  return Object.assign({
+    id: "prueba", nombre: "Proyecto de prueba", creado: new Date().toISOString(),
+    version: VERSION, plantilla: id || "defectos",
+    ultimaCasuistica: "", recientes: {}, ultimoSitio: [], exportado: null
+  }, forma);
+}
+
+function registroDePrueba(){
+  return {
+    id: "r1", proyectoId: "prueba",
+    serie: "MOD-A-000123", formato: "code_128", manual: false,
+    casuistica: "Vidrio roto", tecnico: "Ana Ruiz",
+    fecha: new Date(2026, 9, 27, 9, 30, 0).toISOString(),
+    valores: ["1","3","2","4","14"], codigoSitio: "1-3-2-4-14",
+    datos: {}, lat: 39.1001200, lon: -3.2002100, precision: 6.2,
+    nota: "Rotura en la esquina",
+    fotos: [{nombre:"20261027-093000_MOD-A-000123_1-3-2-4-14_01.jpg", grupo:""}],
+    exportado: null
+  };
+}
+
+async function lanzarPruebas(){
+  const pruebas = [];
+  const comprobar = (nombre, esperado, obtenido) => pruebas.push({
+    nombre: nombre, esperado: String(esperado), obtenido: String(obtenido),
+    ok: String(esperado) === String(obtenido)
+  });
+
+  const guardado = {
+    proyecto: estado.proyecto, registros: estado.registrosCache, ultimo: estado.ultimo,
+    casuistica: estado.casuistica, lectura: estado.lectura, sitio: estado.sitio,
+    datos: estado.datos, grupo: estado.grupoActivo, pantalla: estado.pantalla
+  };
+
+  try{
+    comprobar("hay cuatro plantillas", 4, PLANTILLAS.length);
+    PLANTILLAS.forEach(plantilla => {
+      const forma = plantilla.arma();
+      const completa = ["tipo","serie","sitio","datos","fotos"].every(k => forma[k] !== undefined);
+      comprobar("la plantilla «" + plantilla.nombre + "» esta completa", true, completa);
+    });
+    comprobar("una plantilla que no existe no revienta", "defectos", plantillaPorId("loquesea").id);
+
+    const defectos = proyectoDePrueba("defectos");
+    comprobar("defectos: cuatro pasos", "tipo|serie|sitio|fotos", pasosDe(defectos).join("|"));
+    const reparaciones = proyectoDePrueba("reparaciones");
+    comprobar("reparaciones: tambien cuatro", "tipo|serie|sitio|fotos", pasosDe(reparaciones).join("|"));
+    const conDatos = proyectoDePrueba("contenedores");
+    comprobar("contenedores trae un dato libre, asi que sale el paso",
+      "tipo|serie|sitio|datos|fotos", pasosDe(conDatos).join("|"));
+    const soloFotos = proyectoDePrueba("blanco");
+    soloFotos.serie.activo = false;
+    comprobar("sin nada encendido quedan las fotos", "fotos", pasosDe(soloFotos).join("|"));
+    comprobar("sin proyecto tampoco revienta", "fotos", pasosDe(null).join("|"));
+
+    comprobar("despues del tipo va la serie", "serie", pasoSiguiente(defectos, "tipo"));
+    comprobar("despues de las fotos no hay nada", "null", String(pasoSiguiente(defectos, "fotos")));
+    comprobar("antes del sitio esta la serie", "serie", pasoAnterior(defectos, "sitio"));
+    comprobar("antes del primero no hay nada", "null", String(pasoAnterior(defectos, "tipo")));
+    const sinSerie = proyectoDePrueba("defectos");
+    sinSerie.serie.activo = false;
+    comprobar("si se apaga la serie, del tipo se salta al sitio", "sitio", pasoSiguiente(sinSerie, "tipo"));
+
+    comprobar("el paso se llama como diga el proyecto", "Estado", nombrePaso(conDatos, "tipo"));
+    comprobar("y en reparaciones, otra cosa", "Tipo de reparación", nombrePaso(reparaciones, "tipo"));
+
+    const cojo = {nombre:"cojo", sitio:{activo:true, etiqueta:"Sitio", campos:[], usarIniciales:true}};
+    const faltas = completarProyecto(cojo);
+    comprobar("al proyecto cojo le faltaban cosas", true, faltas.length >= 3);
+    comprobar("y se le han puesto los campos de defectos", "INV|CB|T|S|Módulo", cojo.sitio.campos.join("|"));
+    comprobar("despues ya se puede recorrer", true, pasosDe(cojo).length >= 2);
+
+    comprobar("codigo con iniciales", "Z1-M12",
+      componerCodigo({campos:["Zona","Mesa"], usarIniciales:true}, ["1","12"]));
+    comprobar("codigo sin iniciales", "1-12",
+      componerCodigo({campos:["Zona","Mesa"], usarIniciales:false}, ["1","12"]));
+    comprobar("un campo vacio no deja guion suelto", "M12",
+      componerCodigo({campos:["Zona","Mesa"], usarIniciales:true}, ["","12"]));
+    comprobar("el -1 nunca baja de 1", "1", anteriorValor("1"));
+    comprobar("el +1 cuenta bien", "13", siguienteValor("12"));
+
+    comprobar("Pale y Posicion chocan en la P", "P",
+      inicialesRepetidas(["Contenedor","Palé","Posición"]).join("|"));
+    comprobar("la plantilla de contenedores ya no choca", "",
+      inicialesRepetidas(plantillaPorId("contenedores").arma().sitio.campos).join("|"));
+    comprobar("ni la de defectos", "",
+      inicialesRepetidas(plantillaPorId("defectos").arma().sitio.campos).join("|"));
+    comprobar("dos choques se cuentan una vez cada uno", "A|B",
+      inicialesRepetidas(["Alfa","Ancho","Beta","Bravo","Cien"]).join("|"));
+
+    const cuando = new Date(2026, 9, 27, 9, 30, 0);
+    comprobar("nombre de foto normal",
+      "20261027-093000_MOD-A-000123_Z1-M12_01.jpg",
+      nombreFoto(cuando, "MOD-A-000123", "Z1-M12", "", 1));
+    comprobar("con grupo, el grupo va dentro",
+      "20261027-093000_MOD-A-000123_Z1-M12_Antes_02.jpg",
+      nombreFoto(cuando, "MOD-A-000123", "Z1-M12", "Antes", 2));
+    comprobar("sin serie no deja un hueco doble",
+      "20261027-093000_C1-P4_01.jpg",
+      nombreFoto(cuando, "", "C1-P4", "", 1));
+    comprobar("los acentos del grupo se limpian",
+      "20261027-093000_X_Despues_01.jpg",
+      nombreFoto(cuando, "X", "", "Después", 1));
+
+    comprobar("la coma decimal se pasa a punto", "312.5", normalizarDecimal("312,5"));
+    comprobar("el punto se queda como esta", "312.5", normalizarDecimal("312.5"));
+    comprobar("un entero no se toca", "312", normalizarDecimal("312"));
+    comprobar("lo que no es un numero no se toca a medias", "3,5 m de alto",
+      normalizarDecimal(" 3,5 m de alto "));
+
+    comprobar("formato nuevo", 1, fotosDe(registroDePrueba()).length);
+    comprobar("formato viejo (solo nombres)", "a.jpg",
+      fotosDe({nombresFotos:["a.jpg"]})[0].nombre);
+    comprobar("y el grupo sale vacio, no undefined", "",
+      fotosDe({nombresFotos:["a.jpg"]})[0].grupo);
+    comprobar("un registro sin fotos da lista vacia", 0, fotosDe({}).length);
+
+    const columnasDefectos = columnasExport(defectos);
+    comprobar("defectos: las columnas de siempre, en orden",
+      "Fecha|Hora|N. de serie|Defecto|Localización|INV|CB|T|S|Módulo|Latitud|Longitud|" +
+      "Precision GPS (m)|Fotos|Ficheros de foto|Lectura|Tecnico|Nota",
+      columnasDefectos.join("|"));
+    comprobar("un proyecto sin localizacion no saca esas columnas", -1,
+      columnasExport(proyectoDePrueba("blanco")).indexOf("Localización"));
+    const columnasRep = columnasExport(reparaciones);
+    comprobar("con grupos de foto salen sus columnas", true,
+      columnasRep.indexOf("Fotos Antes") > 0 && columnasRep.indexOf("Fotos Después") > 0);
+    comprobar("el dato con unidad lleva la unidad en la cabecera", true,
+      columnasExport(Object.assign(proyectoDePrueba("blanco"),
+        {datos:[{etiqueta:"Potencia", unidad:"W"}]})).indexOf("Potencia (W)") > 0);
+
+    const iLat = columnasDefectos.indexOf("Latitud");
+    comprobar("la latitud es numero", true, esColumnaNumerica(defectos, iLat));
+    comprobar("el numero de serie NO es numero (los ceros de delante)", false,
+      esColumnaNumerica(defectos, columnasDefectos.indexOf("N. de serie")));
+    comprobar("la fecha tampoco", false, esColumnaNumerica(defectos, 0));
+    const conMedida = Object.assign(proyectoDePrueba("blanco"),
+      {datos:[{etiqueta:"Potencia", unidad:"W"}, {etiqueta:"N. de sello", unidad:""}]});
+    const colMedida = columnasExport(conMedida);
+    comprobar("un dato con unidad va como numero", true,
+      esColumnaNumerica(conMedida, colMedida.indexOf("Potencia (W)")));
+    comprobar("y uno sin unidad, como texto", false,
+      esColumnaNumerica(conMedida, colMedida.indexOf("N. de sello")));
+
+    const fila = filaExport(defectos, registroDePrueba());
+    comprobar("la fila tiene tantos valores como columnas", columnasDefectos.length, fila.length);
+    comprobar("la serie cae en su columna", "MOD-A-000123", fila[columnasDefectos.indexOf("N. de serie")]);
+    comprobar("el modulo tambien", "14", fila[columnasDefectos.indexOf("Módulo")]);
+    comprobar("la latitud sale con siete decimales", "39.1001200", fila[iLat]);
+    comprobar("y el tecnico viaja", "Ana Ruiz", fila[columnasDefectos.indexOf("Tecnico")]);
+
+    const csv = construirCSV(defectos, [registroDePrueba()]);
+    comprobar("el CSV lleva BOM, o Excel se come los acentos", 65279, csv.charCodeAt(0));
+    comprobar("el CSV tiene cabecera y una fila", 2, csv.trim().split("\r\n").length);
+    comprobar("una coma dentro de un campo va entrecomillada", '"a,b"', campoCSV("a,b"));
+    comprobar("y unas comillas se duplican", '"dice ""hola"""', campoCSV('dice "hola"'));
+
+    const bytesDe = async (blob) => new Uint8Array(await blob.arrayBuffer());
+    const xlsx = await bytesDe(await construirXLSX(defectos, [registroDePrueba()], new Date()));
+    comprobar("el xlsx empieza por PK (es un ZIP)", "80|75", [xlsx[0], xlsx[1]].join("|"));
+    comprobar("el xlsx lleva la version dentro", true,
+      new TextDecoder().decode(xlsx).indexOf("v" + VERSION) > 0);
+    const zip = await bytesDe(await construirZip([{nombre:"a.txt", datos:"hola"}]));
+    comprobar("el ZIP empieza por PK", "80|75", [zip[0], zip[1]].join("|"));
+    comprobar("y termina por el fin de directorio central", "80|75|5|6",
+      [zip[zip.length-22], zip[zip.length-21], zip[zip.length-20], zip[zip.length-19]].join("|"));
+
+    function leerEXIF(segmento){
+      if(segmento[0] !== 0xFF || segmento[1] !== 0xE1) throw new Error("no es APP1");
+      const longitud = (segmento[2] << 8) | segmento[3];
+      if(longitud !== segmento.length - 2) throw new Error("longitud mal: dice " + longitud);
+      const marca = String.fromCharCode.apply(null, segmento.slice(4, 10));
+      if(marca !== "Exif\u0000\u0000") throw new Error("falta la marca Exif");
+      const tiff = segmento.slice(10);
+      const v = new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength);
+      if(v.getUint16(0, true) !== 0x4949) throw new Error("no es little-endian");
+      if(v.getUint16(2, true) !== 42) throw new Error("falta el 42");
+      const leerDirectorio = (posicion) => {
+        const cuantas = v.getUint16(posicion, true);
+        const salida = {};
+        for(let i = 0; i < cuantas; i++){
+          const p = posicion + 2 + i * 12;
+          const etiqueta = v.getUint16(p, true);
+          const tipo = v.getUint16(p + 2, true);
+          const cuenta = v.getUint32(p + 4, true);
+          const ancho = ({1:1, 2:1, 3:2, 4:4, 5:8, 7:1})[tipo] * cuenta;
+          const donde = ancho > 4 ? v.getUint32(p + 8, true) : p + 8;
+          if(tipo === 2) salida[etiqueta] =
+            String.fromCharCode.apply(null, tiff.slice(donde, donde + cuenta - 1));
+          else if(tipo === 4) salida[etiqueta] = v.getUint32(donde, true);
+          else if(tipo === 5){
+            const trozos = [];
+            for(let k = 0; k < cuenta; k++)
+              trozos.push(v.getUint32(donde + k*8, true) / v.getUint32(donde + k*8 + 4, true));
+            salida[etiqueta] = trozos;
+          }
+          else salida[etiqueta] = tiff.slice(donde, donde + ancho);
+        }
+        return salida;
+      };
+      const principal = leerDirectorio(v.getUint32(4, true));
+      return {
+        principal: principal,
+        exif: principal[0x8769] ? leerDirectorio(principal[0x8769]) : null,
+        gps: principal[0x8825] ? leerDirectorio(principal[0x8825]) : null
+      };
+    }
+
+    const datosFoto = {
+      fecha: new Date(2026, 11, 2, 9, 5, 30),
+      proyecto: "Parque_Norte", serie: "MOD-A-000123", sitio: "2-1-3-4-11",
+      casuistica: "Vidrio roto", grupo: "Antes", tecnico: "Ana Ruiz",
+      lat: 39.1001200, lon: -3.2002100, precision: 6.2
+    };
+    const leido = leerEXIF(segmentoEXIF(datosFoto));
+    comprobar("el EXIF dice de que modulo es", "MOD-A-000123 - 2-1-3-4-11",
+      leido.principal[0x010E]);
+    comprobar("y con que version se hizo", true,
+      (leido.principal[0x0131] || "").indexOf(VERSION) > 0);
+    comprobar("la hora de la foto", "2026:12:02 09:05:30", leido.exif[0x9003]);
+    comprobar("el comentario trae el detalle", true,
+      String.fromCharCode.apply(null, leido.exif[0x9286].slice(8))
+        .indexOf("Clasificacion: Vidrio roto") > 0);
+    comprobar("y el grupo de la foto", true,
+      String.fromCharCode.apply(null, leido.exif[0x9286].slice(8)).indexOf("Grupo: Antes") > 0);
+
+    const grados = (trozos) => trozos[0] + trozos[1]/60 + trozos[2]/3600;
+    comprobar("la latitud vuelve igual", "39.100120", grados(leido.gps[0x0002]).toFixed(6));
+    comprobar("la longitud tambien", "3.200210", grados(leido.gps[0x0004]).toFixed(6));
+    comprobar("y sabe que es oeste", "W", leido.gps[0x0003]);
+    comprobar("el norte se marca como N", "N", leido.gps[0x0001]);
+    comprobar("la precision del GPS viaja", 6.2, leido.gps[0x001F][0]);
+
+    const sinGPS = leerEXIF(segmentoEXIF({fecha: new Date(), serie: "X", lat: null, lon: null}));
+    comprobar("sin GPS no hay directorio de GPS", "null", String(sinGPS.gps));
+    comprobar("y sin numero de serie lo dice en vez de quedarse en blanco",
+      "sin identificar", leerEXIF(segmentoEXIF({fecha: new Date()})).principal[0x010E]);
+
+    const lienzoPrueba = document.createElement("canvas");
+    lienzoPrueba.width = 64; lienzoPrueba.height = 48;
+    lienzoPrueba.getContext("2d").fillRect(0, 0, 64, 48);
+    const jpegCrudo = await new Promise(r => lienzoPrueba.toBlob(r, "image/jpeg", 0.8));
+    const jpegConExif = await conEXIF(jpegCrudo, datosFoto);
+    comprobar("la foto con EXIF pesa mas que sin el", true, jpegConExif.size > jpegCrudo.size);
+    const bytesJpeg = new Uint8Array(await jpegConExif.arrayBuffer());
+    comprobar("sigue empezando por el principio de imagen", "255|216",
+      [bytesJpeg[0], bytesJpeg[1]].join("|"));
+    comprobar("y el APP1 va justo detras", "255|225", [bytesJpeg[2], bytesJpeg[3]].join("|"));
+    comprobar("la imagen sigue abriendo", true, await new Promise(resolver => {
+      const imagen = new Image();
+      imagen.onload = () => resolver(imagen.width === 64 && imagen.height === 48);
+      imagen.onerror = () => resolver(false);
+      imagen.src = URL.createObjectURL(jpegConExif);
+    }));
+    const noEsJpeg = new Blob([new Uint8Array([1,2,3,4])]);
+    comprobar("lo que no es JPEG se devuelve intacto", 4, (await conEXIF(noEsJpeg, datosFoto)).size);
+
+    comprobar("las pantallas con camara existen de verdad", "",
+      PANTALLAS_CON_CAMARA.filter(p => !PANTALLAS[p]).join("|"));
+    comprobar("el lector mira la pantalla que toca", true,
+      /estado\.pantalla !== "serie"/.test(pasadaLector.toString()));
+
+    const rapida = await conLimite(Promise.resolve("ya"), 500, "no deberia");
+    comprobar("si contesta a tiempo, pasa", "ya", rapida);
+    let mensaje = "";
+    try{ await conLimite(new Promise(() => {}), 60, "el movil no ha devuelto la foto"); }
+    catch(e){ mensaje = e.message; }
+    comprobar("y si no contesta, se rinde y lo dice",
+      "el movil no ha devuelto la foto", mensaje);
+    comprobar("el limite de espera es razonable para un movil lento", true,
+      ESPERA_FOTO >= 5000 && ESPERA_FOTO <= 20000);
+
+    const temaOriginal = document.documentElement.getAttribute("data-tema");
+    aplicarTema("claro");
+    const rojoClaro = colorMarca("--rojo"), fondoClaro = colorMarca("--fondo");
+    aplicarTema("oscuro");
+    const rojoOscuro = colorMarca("--rojo"), fondoOscuro = colorMarca("--fondo");
+    aplicarTema(temaOriginal || "claro");
+    comprobar("el rojo de marca no cambia con el tema", rojoClaro, rojoOscuro);
+    comprobar("el fondo de pantalla si cambia", true, fondoClaro !== fondoOscuro);
+
+  }finally{
+    estado.proyecto = guardado.proyecto;
+    estado.registrosCache = guardado.registros;
+    estado.ultimo = guardado.ultimo;
+    estado.casuistica = guardado.casuistica;
+    estado.lectura = guardado.lectura;
+    estado.sitio = guardado.sitio;
+    estado.datos = guardado.datos;
+    estado.grupoActivo = guardado.grupo;
+    pintarCabecera();
+  }
+  return pruebas;
+}
+
+function pintarPruebas(pruebas){
+  const fallan = pruebas.filter(p => !p.ok);
+  const cabecera = fallan.length
+    ? '<div class="nota-error"><b>' + fallan.length + " de " + pruebas.length +
+      " pruebas fallan.</b></div>"
+    : '<div class="nota-hecho"><b>Las ' + pruebas.length + " pruebas pasan.</b></div>";
+  const filas = pruebas.map(p =>
+    '<div class="dato"><span class="clave">' +
+      (p.ok ? '<span class="pildora ok">ok</span> ' : '<span class="pildora error">falla</span> ') +
+      escaparHTML(p.nombre) + '</span><span class="valor mono">' +
+      (p.ok ? escaparHTML(p.obtenido)
+            : "esperaba " + escaparHTML(p.esperado) + " y ha salido " + escaparHTML(p.obtenido)) +
+    '</span></div>').join("");
+  $("aj-pruebas").innerHTML = cabecera + '<div class="bloque">' + filas + "</div>";
+}
+
+function textoAcerca(){
+  const dato = (clave, valor, mono) =>
+    '<div class="dato"><span class="clave">' + clave + '</span><span class="valor' +
+    (mono ? " mono" : "") + '">' + valor + '</span></div>';
+  return dato("Herramienta", HERRAMIENTA)
+    + dato("Versión", VERSION, true)
+    + dato("Fecha de la versión", FECHA_VERSION, true)
+    + dato("Autor", AUTOR)
+    + dato("Lector de códigos",
+           detector ? formatosDelLector.join(", ") : "no disponible en este navegador")
+    + dato("Contexto seguro",
+           window.isSecureContext ? "sí" : "NO: la cámara y el GPS estarán bloqueados")
+    + '<div class="dato"><span class="clave">Dirección</span><span class="valor mono" ' +
+      'style="font-size:.8rem">' + escaparHTML(location.origin + location.pathname) + '</span></div>'
+    + '<p style="font-size:.85rem;color:var(--texto-suave);margin-top:10px">'
+    + 'Todo se guarda dentro de este navegador y de este móvil. Nada sale a internet: '
+    + 'si cambias de móvil o borras los datos del navegador, lo que no esté exportado se pierde.</p>';
+}
+
+function seguirDesde(paso){
+  const siguiente = pasoSiguiente(estado.proyecto, paso);
+  if(siguiente === "fotos") prepararPantallaFotos();
+  mostrar(siguiente);
+}
+
+function prepararPantallaFotos(){
+  $("fotos-serie").textContent = estado.lectura ? estado.lectura.serie : "";
+  $("fotos-sitio").textContent = estado.sitio ? estado.sitio.codigo : "";
+  pintarMiniaturas();
+}
+
+function conectarEventos(){
+  $("cab-titulo").addEventListener("click", () => mostrar("proyecto"));
+  $("bt-ajustes").addEventListener("click", async () => { await pintarAjustes(); abrirVelo("velo-ajustes"); });
+  for(const clave in NAV){
+    (function(seccion){
+      $(NAV[seccion].boton).addEventListener("click", () => {
+        if(!estado.proyecto && seccion !== "proyecto"){
+          avisar("Abre o crea un proyecto primero.", "error"); return;
+        }
+        mostrar(NAV[seccion].destino());
+      });
+    })(clave);
+  }
+
+  $("aj-tecnico").addEventListener("input", (e) => guardarTecnico(e.target.value));
+  $("bt-tema").addEventListener("click", () => {
+    aplicarTema(temaActual() === "oscuro" ? "claro" : "oscuro");
+    $("bt-tema").textContent = temaActual() === "oscuro" ? "Cambiar a tema claro" : "Cambiar a tema oscuro";
+  });
+  $("bt-cerrar-ajustes").addEventListener("click", () => cerrarVelo("velo-ajustes"));
+  $("bt-acerca").addEventListener("click", () => { $("texto-acerca").innerHTML = textoAcerca(); abrirVelo("velo-acerca"); });
+  $("bt-pruebas").addEventListener("click", async () => {
+    $("aj-pruebas").innerHTML = '<div class="pildora">Ejecutando…</div>';
+    try{ pintarPruebas(await lanzarPruebas()); }
+    catch(error){
+      $("aj-pruebas").innerHTML = '<div class="nota-error">Las pruebas se han parado: '
+        + escaparHTML(error && error.message ? error.message : error) + "</div>";
+    }
+  });
+
+  $("bt-nuevo-proyecto").addEventListener("click", abrirNuevoProyecto);
+  $("bt-cancelar-nuevo").addEventListener("click", () => cerrarVelo("velo-nuevo"));
+  $("bt-crear").addEventListener("click", crearProyecto);
+  $("np-campos").addEventListener("input", refrescarEjemploCodigo);
+  $("np-iniciales").addEventListener("change", refrescarEjemploCodigo);
+  $("bt-proyecto-capturar").addEventListener("click", () => {
+    if(!estado.proyecto){ avisar("Abre o crea un proyecto antes de capturar.", "error"); return; }
+    mostrar(primerPaso());
+  });
+
+  $("bt-tipo-saltar").addEventListener("click", () => {
+    estado.casuistica = "";
+    pintarTiraCasuistica();
+    seguirDesde("tipo");
+  });
+
+  $("bt-manual").addEventListener("click", () => {
+    $("manual-serie").value = "";
+    abrirVelo("velo-manual");
+    setTimeout(() => $("manual-serie").focus(), 100);
+  });
+  $("bt-manual-ok").addEventListener("click", () => {
+    const serie = $("manual-serie").value.trim();
+    if(!serie){ avisar("Escribe el número de serie.", "error"); return; }
+    cerrarVelo("velo-manual");
+    aceptarLectura(serie, "manual", true);
+  });
+  $("manual-serie").addEventListener("keydown", (e) => { if(e.key === "Enter") $("bt-manual-ok").click(); });
+  $("bt-linterna").addEventListener("click", alternarLinterna);
+  $("bt-serie-saltar").addEventListener("click", () => {
+    estado.lectura = null;
+    if(pasoSiguiente(estado.proyecto, "serie") === "sitio") prepararPantallaSitio();
+    seguirDesde("serie");
+  });
+
+  $("bt-sitio-atras").addEventListener("click", () => mostrar(pasoAnterior(estado.proyecto, "sitio")));
+  $("bt-sitio-seguir").addEventListener("click", () => {
+    const valores = valoresSitio();
+    const codigo = componerCodigo(estado.proyecto.sitio, valores);
+    if(!codigo){ avisar("Rellena al menos un campo de localización.", "error"); return; }
+    estado.sitio = {valores: valores, codigo: codigo};
+    seguirDesde("sitio");
+  });
+
+  $("bt-datos-atras").addEventListener("click", () => mostrar(pasoAnterior(estado.proyecto, "datos")));
+  $("bt-datos-seguir").addEventListener("click", () => seguirDesde("datos"));
+
+  $("bt-nota").addEventListener("click", () => {
+    $("campo-nota").classList.remove("oculto");
+    $("bt-nota").classList.add("oculto");
+    $("nota-modulo").focus();
+  });
+  $("bt-disparar").addEventListener("click", hacerFoto);
+  $("bt-terminar").addEventListener("click", guardarRegistro);
+  $("bt-fotos-descartar").addEventListener("click", descartarRegistro);
+
+  let esperaBusqueda = null;
+  $("buscar-registro").addEventListener("input", (e) => {
+    estado.filtroRegistros = e.target.value;
+    clearTimeout(esperaBusqueda);
+    esperaBusqueda = setTimeout(pintarRegistros, 180);
+  });
+  $("bt-cerrar-registro").addEventListener("click", cerrarModalRegistro);
+  $("bt-registros-capturar").addEventListener("click", () => mostrar(primerPaso()));
+
+  $("bt-export-zip").addEventListener("click", () => exportarProyecto("todo"));
+  $("bt-borrar-fotos").addEventListener("click", borrarFotosExportadas);
+
+  document.querySelectorAll("[data-cerrar]").forEach(boton => {
+    boton.addEventListener("click", () => cerrarVelo(boton.dataset.cerrar));
+  });
+  document.querySelectorAll(".velo").forEach(velo => {
+    velo.addEventListener("click", (evento) => {
+      if(evento.target !== velo) return;
+      if(velo.id === "velo-registro") cerrarModalRegistro(); else cerrarVelo(velo.id);
+    });
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if(document.visibilityState === "visible") reponerCamara();
+    else soltarPantallaDespierta();
+  });
+  window.addEventListener("focus", reponerCamara);
+
+  const avisarDeFallo = (cosa) => {
+    const texto = (cosa && cosa.message) ? cosa.message : String(cosa);
+    avisar("Algo ha fallado: " + texto.slice(0, 90) +
+           ". No borres nada y vuelve a intentarlo.", "error", 9000);
+  };
+  window.addEventListener("unhandledrejection", (e) => avisarDeFallo(e.reason));
+  window.addEventListener("error", (e) => avisarDeFallo(e.error || e.message));
+
+  document.addEventListener("keydown", (evento) => {
+    if(estado.pantalla === "fotos" && (evento.key === "Enter" || evento.key === " ")){
+      if(document.activeElement && document.activeElement.tagName === "INPUT") return;
+      evento.preventDefault(); hacerFoto();
+    }
+  });
+
+  window.addEventListener("beforeunload", (evento) => {
+    if(estado.fotos.length){ evento.preventDefault(); evento.returnValue = ""; }
+  });
+}
+
+async function arrancar(){
+  aplicarTema(temaInicial());
+  $("pie-version").textContent = CREDITO;
+  conectarEventos();
+
+  try{
+    await abrirBD();
+  }catch(error){
+    document.body.innerHTML = '<div style="padding:24px;font-family:sans-serif">'
+      + "<h2>No se puede guardar nada en este navegador</h2>"
+      + "<p>La base de datos local (IndexedDB) no está disponible: pasa en modo incógnito y con el "
+      + "almacenamiento de sitios bloqueado. Abre la herramienta en una ventana normal.</p>"
+      + '<p style="color:var(--texto-suave)">'
+      + escaparHTML(error && error.message ? error.message : error) + "</p></div>";
+    return;
+  }
+
+  detector = await prepararDetector();
+  arrancarGPS();
+  estado.tecnico = recordado("tecnico") || "";
+  pintarCabecera();
+
+  const ultimo = recordado("proyecto_abierto");
+  if(ultimo){
+    const proyectos = await leerTodo("proyectos");
+    if(proyectos.some(p => p.id === ultimo)) await abrirProyecto(ultimo);
+  }
+  if(!estado.proyecto) await mostrar("proyecto");
+
+  if("serviceWorker" in navigator && location.protocol === "https:"){
+    navigator.serviceWorker.register("sw.js?v=" + VERSION).catch(() => {});
+  }
+}
+
+document.addEventListener("DOMContentLoaded", arrancar);
+
+</script>
+</body>
+</html>
