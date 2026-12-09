@@ -104,9 +104,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 
 .pasos{display:flex;gap:2px;background:var(--borde)}
 .pasos div{
-  flex:1;text-align:center;padding:5px 2px;background:var(--panel);
+  flex:1;min-width:0;text-align:center;padding:5px 2px;background:var(--panel);
   font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;color:var(--texto-suave);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
+.pasos div.compacto{flex:0 0 auto;padding-left:9px;padding-right:9px}
+.pasos div.compacto.activo{flex:1 1 auto}
 .pasos div.activo{background:var(--tinte-cabecera);color:var(--acento);font-weight:700}
 .pasos div.hecho{color:var(--verde-hecho)}
 
@@ -166,10 +169,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 }
 .disparador:active{background:var(--panel-hundido)}
 
-.dato{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--borde)}
+.dato{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;
+      padding:5px 0;border-bottom:1px solid var(--borde)}
 .dato:last-child{border-bottom:0}
-.dato .clave{color:var(--texto-suave);font-size:.85rem}
-.dato .valor{font-weight:600;text-align:right;word-break:break-all}
+.dato .clave{color:var(--texto-suave);font-size:.85rem;flex:0 1 auto;min-width:0}
+.dato .valor{font-weight:600;text-align:right;overflow-wrap:break-word;
+             flex:1 1 60%;min-width:0}
 .serie-grande{
   font-family:Consolas,"Courier New",monospace;font-size:1.55rem;font-weight:700;
   letter-spacing:.02em;word-break:break-all;color:var(--acento);
@@ -243,13 +248,18 @@ input.dato-codigo{font-family:Consolas,"Courier New",monospace;text-transform:up
   text-transform:uppercase;color:var(--acento);margin-top:4px;
 }
 .tira-tipo{
-  display:flex;align-items:center;gap:10px;justify-content:space-between;
-  background:var(--tinte-cabecera);border-radius:var(--r);padding:8px 12px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  background:var(--tinte-cabecera);border-radius:var(--r);padding:8px 10px;
 }
 .tira-tipo b{font-size:1rem}
 .tira-tipo button{
   border:1px solid var(--borde);background:var(--fondo);color:var(--acento);
-  border-radius:var(--r);padding:6px 12px;cursor:pointer;font-size:.85rem;font-weight:600;
+  border-radius:var(--r);padding:6px 10px;cursor:pointer;font-size:.8rem;font-weight:600;
+  text-align:left;max-width:100%;
+}
+.tira-tipo .cambiar{
+  display:block;font-size:.65rem;font-weight:400;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--texto-suave);
 }
 
 .hueco-camara{position:relative}
@@ -284,6 +294,7 @@ input.dato-codigo{font-family:Consolas,"Courier New",monospace;text-transform:up
 .tarjeta .cuerpo{flex:1;min-width:0}
 .tarjeta .nombre{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tarjeta .detalle{font-size:.8rem;color:var(--texto-suave)}
+.nowrap{white-space:nowrap}
 .tabla-envoltura{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:.85rem}
 th,td{padding:6px 8px;border-bottom:1px solid var(--borde);text-align:left;white-space:nowrap}
@@ -346,11 +357,12 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 }
 .registro .cuerpo{flex:1;min-width:0}
 .registro .principal{
-  font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  display:block;font-weight:600;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   font-family:Consolas,"Courier New",monospace;
 }
 .registro .secundario{
-  font-size:.76rem;color:var(--texto-suave);
+  display:block;font-size:.76rem;color:var(--texto-suave);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .registro .fotos-cuenta{flex:0 0 auto;font-size:.74rem;color:var(--texto-suave)}
@@ -402,6 +414,17 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 
 .pasos div.saltado{opacity:.4;text-decoration:line-through}
 
+.ayuda{margin:0 0 8px;font-size:.8rem;color:var(--texto-suave);line-height:1.4}
+.clas-forma{
+  border:1px solid var(--borde);border-radius:var(--r);
+  padding:10px;margin-bottom:8px;background:var(--fondo);
+}
+.clas-forma .cabeza{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;
+}
+.clas-forma .cabeza b{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--primario)}
+[data-tema="oscuro"] .clas-forma .cabeza b{color:var(--azul-claro)}
+
 .modal h3{font-size:1.05rem;margin-bottom:10px;color:var(--primario)}
 [data-tema="oscuro"] .modal h3{color:var(--azul-claro)}
 
@@ -438,6 +461,7 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 
     <!-- ============ CAPTURAR · paso: clasificación ============ -->
     <section class="pantalla" id="p-tipo">
+      <div id="tira-casuistica-tipo" class="oculto"></div>
       <div class="bloque">
         <h2 id="tipo-pregunta">Clasificación</h2>
         <div class="casuisticas" id="botones-casuistica"></div>
@@ -647,15 +671,15 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
     </div>
 
     <div class="bloque">
-      <h2><label><input type="checkbox" id="np-usa-tipo"> Paso de clasificación</label></h2>
-      <label class="campo">
-        <span>Cómo se llama</span>
-        <input type="text" id="np-etiqueta-tipo" placeholder="Defecto" autocomplete="off">
-      </label>
-      <label class="campo">
-        <span>Opciones, una por línea (máximo 6)</span>
-        <textarea id="np-casuisticas" rows="4" placeholder="Vidrio roto&#10;Célula quemada"></textarea>
-      </label>
+      <h2>Pasos de clasificación</h2>
+      <p class="ayuda">
+        Cada paso es una pantalla de botones grandes: un toque y a lo siguiente.
+        Se pueden encadenar varios, por ejemplo la cara del módulo y después el
+        tipo de rotura. Hasta 4 pasos, 10 opciones cada uno. Cada paso saldrá en
+        su propia columna del Excel.
+      </p>
+      <div id="np-clasificaciones"></div>
+      <button type="button" class="btn plano" id="bt-np-anadir-clas">Añadir paso de clasificación</button>
     </div>
 
     <div class="bloque">
@@ -772,7 +796,7 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 
 <script>
 const HERRAMIENTA    = "Registro de Campo";
-const VERSION        = "1.1.1";
+const VERSION        = "1.2.0";
 const AUTOR          = "Mario Martínez";
 const FECHA_VERSION  = "2026-12-09";
 const CREDITO        = HERRAMIENTA + " v" + VERSION + "  ·  by " + AUTOR;
@@ -802,17 +826,21 @@ const soloFecha = (f) => f.getFullYear() + "-" + dosCifras(f.getMonth()+1) + "-"
 const soloHora  = (f) => dosCifras(f.getHours()) + ":" + dosCifras(f.getMinutes()) + ":" + dosCifras(f.getSeconds());
 const selloFichero = (f) => soloFecha(f) + "_" + dosCifras(f.getHours()) + dosCifras(f.getMinutes());
 
-function numeroES(valor, decimales){
+function numeroLegible(valor, decimales){
   if(valor === null || valor === undefined || !isFinite(valor)) return "—";
-  return Number(valor).toFixed(decimales).replace(".", ",");
+  return Number(valor).toFixed(decimales);
+}
+
+function plural(cuantos, singular, enPlural){
+  return cuantos + " " + (cuantos === 1 ? singular : (enPlural || singular + "s"));
 }
 
 function tamanoLegible(bytes){
   if(!isFinite(bytes)) return "—";
   if(bytes < 1024) return bytes + " B";
-  if(bytes < 1024*1024) return numeroES(bytes/1024,0) + " kB";
-  if(bytes < 1024*1024*1024) return numeroES(bytes/(1024*1024),1) + " MB";
-  return numeroES(bytes/(1024*1024*1024),2) + " GB";
+  if(bytes < 1024*1024) return numeroLegible(bytes/1024,0) + " kB";
+  if(bytes < 1024*1024*1024) return numeroLegible(bytes/(1024*1024),1) + " MB";
+  return numeroLegible(bytes/(1024*1024*1024),2) + " GB";
 }
 
 function escaparHTML(texto){
@@ -980,7 +1008,8 @@ const TOPE_ZIP = 80 * 1024 * 1024;   // bytes por ZIP antes de partirlo
 const TOPE_LISTA = 200;              // filas dibujadas en la lista de registros
 const RECIENTES_POR_CAMPO = 8;
 const RECIENTES_A_LA_VISTA = 3;
-const TOPE_CASUISTICAS = 6;
+const TOPE_CASUISTICAS = 10;
+const TOPE_CLASIFICACIONES = 4;
 
 const PLANTILLAS = [
   {
@@ -988,8 +1017,11 @@ const PLANTILLAS = [
     nombre: "Defectos en campo",
     que: "Un módulo roto: qué le pasa, su número de serie, dónde está y fotos.",
     arma: () => ({
-      tipo:  {activo:true, etiqueta:"Defecto",
-              opciones:["Vidrio roto","Célula quemada","Backsheet dañado","Marco doblado"]},
+      clasificaciones: [
+        {etiqueta:"Cara", opciones:["Delantera","Trasera"]},
+        {etiqueta:"Defecto",
+         opciones:["Vidrio roto","Célula quemada","Backsheet dañado","Marco doblado"]}
+      ],
       serie: {activo:true, etiqueta:"N. de serie", opcional:false},
       sitio: {activo:true, etiqueta:"Localización",
               campos:["INV","CB","T","S","Módulo"], usarIniciales:false},
@@ -1002,8 +1034,10 @@ const PLANTILLAS = [
     nombre: "Descarga de contenedores",
     que: "Cada bulto que baja: estado, dónde iba y fotos. El pallet entero puede no tener serie.",
     arma: () => ({
-      tipo:  {activo:true, etiqueta:"Estado",
-              opciones:["Correcto","Embalaje dañado","Módulo dañado","Vidrio roto"]},
+      clasificaciones: [
+        {etiqueta:"Estado",
+         opciones:["Correcto","Embalaje dañado","Módulo dañado","Vidrio roto"]}
+      ],
       serie: {activo:true, etiqueta:"N. de serie", opcional:true},
       sitio: {activo:true, etiqueta:"Ubicación",
               campos:["Contenedor","Palé","Módulo"], usarIniciales:true},
@@ -1016,8 +1050,10 @@ const PLANTILLAS = [
     nombre: "Reparaciones",
     que: "Qué se arregla, en qué módulo, y fotos separadas en antes y después.",
     arma: () => ({
-      tipo:  {activo:true, etiqueta:"Tipo de reparación",
-              opciones:["Diodo de bypass","Caja de conexiones","Conector","Cableado"]},
+      clasificaciones: [
+        {etiqueta:"Tipo de reparación",
+         opciones:["Diodo de bypass","Caja de conexiones","Conector","Cableado"]}
+      ],
       serie: {activo:true, etiqueta:"N. de serie", opcional:false},
       sitio: {activo:true, etiqueta:"Localización",
               campos:["INV","CB","T","S","Módulo"], usarIniciales:false},
@@ -1030,7 +1066,7 @@ const PLANTILLAS = [
     nombre: "En blanco",
     que: "Solo número de serie y fotos. Enciende tú lo que necesites.",
     arma: () => ({
-      tipo:  {activo:false, etiqueta:"Clasificación", opciones:[]},
+      clasificaciones: [],
       serie: {activo:true, etiqueta:"N. de serie", opcional:true},
       sitio: {activo:false, etiqueta:"Localización", campos:["Zona"], usarIniciales:true},
       datos: [],
@@ -1044,7 +1080,7 @@ const plantillaPorId = (id) => PLANTILLAS.filter(p => p.id === id)[0] || PLANTIL
 function completarProyecto(proyecto){
   const faltas = [];
   const base = plantillaPorId("defectos").arma();
-  ["tipo","serie","sitio","fotos"].forEach(clave => {
+  ["serie","sitio","fotos"].forEach(clave => {
     if(!proyecto[clave] || typeof proyecto[clave] !== "object"){
       proyecto[clave] = base[clave]; faltas.push(clave);
     }
@@ -1053,26 +1089,48 @@ function completarProyecto(proyecto){
   if(!Array.isArray(proyecto.sitio.campos) || !proyecto.sitio.campos.length){
     proyecto.sitio.campos = base.sitio.campos; faltas.push("campos de localización");
   }
-  if(!Array.isArray(proyecto.tipo.opciones)) proyecto.tipo.opciones = [];
+  if(!Array.isArray(proyecto.clasificaciones)){
+    const viejo = proyecto.tipo;
+    proyecto.clasificaciones =
+      (viejo && viejo.activo && Array.isArray(viejo.opciones) && viejo.opciones.length)
+        ? [{etiqueta: viejo.etiqueta || "Clasificación", opciones: viejo.opciones}]
+        : [];
+  }
+  proyecto.clasificaciones = proyecto.clasificaciones
+    .filter(c => c && Array.isArray(c.opciones))
+    .map(c => ({etiqueta: c.etiqueta || "Clasificación", opciones: c.opciones}))
+    .slice(0, TOPE_CLASIFICACIONES);
+  if(!Array.isArray(proyecto.ultimasCasuisticas))
+    proyecto.ultimasCasuisticas = proyecto.ultimaCasuistica ? [proyecto.ultimaCasuistica] : [];
   if(!Array.isArray(proyecto.fotos.grupos)) proyecto.fotos.grupos = [];
   if(!proyecto.recientes) proyecto.recientes = {};
   if(!Array.isArray(proyecto.ultimoSitio)) proyecto.ultimoSitio = [];
   return faltas;
 }
 
-const ORDEN_PASOS = ["tipo","serie","sitio","datos","fotos"];
+const esPasoClas = (paso) => /^clas[0-9]+$/.test(String(paso));
+const indiceClas = (paso) => parseInt(String(paso).slice(4), 10);
+
+const clasificacionesDe = (proyecto) =>
+  (proyecto && Array.isArray(proyecto.clasificaciones) ? proyecto.clasificaciones : [])
+    .map((c, i) => ({indice: i, etiqueta: c.etiqueta || "Clasificación", opciones: c.opciones || []}))
+    .filter(c => c.opciones.length > 0);
 
 function pasosDe(proyecto){
   if(!proyecto) return ["fotos"];
-  return ORDEN_PASOS.filter(paso => {
-    if(paso === "fotos") return true;
-    if(paso === "datos") return proyecto.datos.length > 0;
-    return !!proyecto[paso].activo;
-  });
+  const pasos = clasificacionesDe(proyecto).map(c => "clas" + c.indice);
+  if(proyecto.serie.activo) pasos.push("serie");
+  if(proyecto.sitio.activo) pasos.push("sitio");
+  if(proyecto.datos.length) pasos.push("datos");
+  pasos.push("fotos");          // las fotos son el motivo de la herramienta
+  return pasos;
 }
 
 function nombrePaso(proyecto, paso){
-  if(paso === "tipo")  return proyecto.tipo.etiqueta  || "Clasificación";
+  if(esPasoClas(paso)){
+    const clas = proyecto.clasificaciones[indiceClas(paso)];
+    return (clas && clas.etiqueta) || "Clasificación";
+  }
   if(paso === "serie") return proyecto.serie.etiqueta || "N. de serie";
   if(paso === "sitio") return proyecto.sitio.etiqueta || "Localización";
   if(paso === "datos") return "Datos";
@@ -1097,7 +1155,7 @@ const estado = {
   tecnico: "",        // quien usa este movil; se guarda aqui, no en el proyecto,
   proyecto: null,
   pantalla: "proyecto",
-  casuistica: "",     // la clasificacion elegida para el registro en curso
+  casuisticas: [],    // lo elegido en cada paso de clasificacion, por indice
   lectura: null,      // {serie, formato, manual, fecha}
   sitio: null,        // {valores:[...], codigo:"Z1-M12"}
   datos: {},          // los campos libres del registro en curso
@@ -1127,11 +1185,15 @@ const NAV = {
   proyecto:  {boton:"n-proyecto",  destino: () => "proyecto"}
 };
 
+const pantallaDe = (nombre) => esPasoClas(nombre) ? PANTALLAS.tipo : PANTALLAS[nombre];
+
 async function mostrar(nombre){
   estado.pantalla = nombre;
+  const esta = pantallaDe(nombre);
   for(const clave in PANTALLAS){
-    $(PANTALLAS[clave].seccion).classList.toggle("visible", clave === nombre);
-    $(PANTALLAS[clave].barra).classList.toggle("oculto", clave !== nombre);
+    const suya = PANTALLAS[clave] === esta;
+    $(PANTALLAS[clave].seccion).classList.toggle("visible", suya);
+    $(PANTALLAS[clave].barra).classList.toggle("oculto", !suya);
   }
   pintarNav();
   pintarPasos();
@@ -1150,7 +1212,7 @@ async function mostrar(nombre){
   if(nombre === "serie")
     $("bt-serie-saltar").classList.toggle("oculto", !estado.proyecto.serie.opcional);
 
-  if(nombre === "tipo")      pintarCasuisticas();
+  if(esPasoClas(nombre))     pintarCasuisticas(indiceClas(nombre));
   if(nombre === "sitio")     prepararPantallaSitio();
   if(nombre === "datos")     pintarCamposDatos();
   if(nombre === "fotos")     pintarGruposFoto();
@@ -1161,7 +1223,7 @@ async function mostrar(nombre){
 
 function pintarNav(){
   const hay = !!estado.proyecto;
-  const seccionActiva = PANTALLAS[estado.pantalla].nav;
+  const seccionActiva = pantallaDe(estado.pantalla).nav;
   for(const clave in NAV){
     const boton = $(NAV[clave].boton);
     boton.classList.toggle("activo", clave === seccionActiva);
@@ -1172,14 +1234,17 @@ function pintarNav(){
 
 function pintarPasos(){
   const caja = $("pasos");
-  const enCaptura = PANTALLAS[estado.pantalla].nav === "capturar";
+  const enCaptura = pantallaDe(estado.pantalla).nav === "capturar";
   if(!enCaptura || !estado.proyecto){ caja.style.display = "none"; return; }
   const pasos = pasosDe(estado.proyecto);
   const actual = pasos.indexOf(estado.pantalla);
   caja.style.display = "flex";
+  const compacto = pasos.length > 4;
   caja.innerHTML = pasos.map((paso, i) => {
-    const clase = i === actual ? "activo" : (i < actual ? "hecho" : "");
-    return '<div class="' + clase + '">' + (i + 1) + ' · ' + escaparHTML(nombrePaso(estado.proyecto, paso)) + '</div>';
+    const clase = (i === actual ? "activo" : (i < actual ? "hecho" : "")) + (compacto ? " compacto" : "");
+    const nombre = escaparHTML(nombrePaso(estado.proyecto, paso));
+    const texto = (!compacto || i === actual) ? (i + 1) + ' · ' + nombre : String(i + 1);
+    return '<div class="' + clase + '" title="' + nombre + '">' + texto + '</div>';
   }).join("");
 }
 
@@ -1195,24 +1260,32 @@ function pintarCabecera(){
   $("cab-contexto").textContent = trozos.join("  ·  ");
 }
 
-const hayClasificacion = () =>
-  !!(estado.proyecto && estado.proyecto.tipo.activo && estado.proyecto.tipo.opciones.length);
+const hayClasificacion = () => clasificacionesDe(estado.proyecto).length > 0;
 
-function pintarCasuisticas(){
+const casuisticasElegidas = () => clasificacionesDe(estado.proyecto)
+  .map(c => ({indice: c.indice, etiqueta: c.etiqueta, valor: estado.casuisticas[c.indice] || ""}));
+
+const resumenCasuisticas = (lista) => (lista || []).filter(Boolean).join(" · ");
+
+function pintarCasuisticas(indice){
   const proyecto = estado.proyecto;
   if(!proyecto) return;
-  $("tipo-pregunta").textContent = proyecto.tipo.etiqueta || "Clasificación";
+  const clas = proyecto.clasificaciones[indice];
+  if(!clas) return;
+  $("tipo-pregunta").textContent = clas.etiqueta || "Clasificación";
   const caja = $("botones-casuistica");
   caja.innerHTML = "";
-  proyecto.tipo.opciones.forEach(nombre => {
+  const ultima = (proyecto.ultimasCasuisticas || [])[indice] || "";
+  clas.opciones.forEach(nombre => {
     const boton = document.createElement("button");
     boton.type = "button";
-    const esUltima = nombre === proyecto.ultimaCasuistica;
+    const esUltima = nombre === ultima;
     boton.className = esUltima ? "ultima" : "";
     boton.innerHTML = escaparHTML(nombre) + (esUltima ? '<span class="marca">la última</span>' : "");
-    boton.addEventListener("click", () => elegirCasuistica(nombre));
+    boton.addEventListener("click", () => elegirCasuistica(indice, nombre));
     caja.appendChild(boton);
   });
+  pintarTiraCasuistica();
   const bloque = $("bloque-ultimo-tipo");
   if(estado.ultimo){
     bloque.hidden = false;
@@ -1220,25 +1293,35 @@ function pintarCasuisticas(){
   }else bloque.hidden = true;
 }
 
-function elegirCasuistica(nombre){
-  estado.casuistica = nombre;
+function elegirCasuistica(indice, nombre){
+  estado.casuisticas[indice] = nombre;
   vibrar(25);
   pintarTiraCasuistica();
-  mostrar(pasoSiguiente(estado.proyecto, "tipo"));
+  seguirDesde("clas" + indice);
 }
 
 function pintarTiraCasuistica(){
-  const tira = $("tira-casuistica");
-  if(!hayClasificacion() || !estado.casuistica){ tira.classList.add("oculto"); return; }
-  tira.classList.remove("oculto");
+  pintarTiraEn("tira-casuistica", null);
+  pintarTiraEn("tira-casuistica-tipo",
+               esPasoClas(estado.pantalla) ? indiceClas(estado.pantalla) : null);
+}
+
+function pintarTiraEn(id, hasta){
+  const tira = $(id);
+  if(!tira) return;
+  const puestas = casuisticasElegidas()
+    .filter(c => c.valor && (hasta === null || hasta === undefined || c.indice < hasta));
+  if(!puestas.length){ tira.className = "oculto"; return; }
   tira.className = "tira-tipo";
-  tira.innerHTML = "<span>" + escaparHTML(estado.proyecto.tipo.etiqueta) +
-                   ": <b>" + escaparHTML(estado.casuistica) + "</b></span>";
-  const boton = document.createElement("button");
-  boton.type = "button";
-  boton.textContent = "Cambiar";
-  boton.addEventListener("click", () => mostrar("tipo"));
-  tira.appendChild(boton);
+  tira.innerHTML = "";
+  puestas.forEach(c => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.innerHTML = escaparHTML(c.etiqueta) + ": <b>" + escaparHTML(c.valor) + "</b>" +
+                      '<span class="cambiar">cambiar</span>';
+    boton.addEventListener("click", () => mostrar("clas" + c.indice));
+    tira.appendChild(boton);
+  });
 }
 
 let flujo = null;            // MediaStream
@@ -1478,7 +1561,7 @@ function pildoraGPS(){
   if(!estado.gps) return '<span class="pildora error">GPS: sin señal</span>';
   const p = estado.gps.precision;
   const clase = p <= 10 ? "ok" : (p <= 30 ? "aviso" : "error");
-  return '<span class="pildora ' + clase + '">GPS ±' + numeroES(p,0) + " m</span>";
+  return '<span class="pildora ' + clase + '">GPS ±' + numeroLegible(p,0) + " m</span>";
 }
 
 function pintarGPS(){
@@ -1490,9 +1573,9 @@ function pintarGPS(){
     const p = estado.gps.precision;
     const clase = p <= 10 ? "ok" : (p <= 30 ? "aviso" : "error");
     caja.innerHTML =
-      '<div class="dato"><span class="clave">Latitud</span><span class="valor mono">' + numeroES(estado.gps.lat,6) + '</span></div>' +
-      '<div class="dato"><span class="clave">Longitud</span><span class="valor mono">' + numeroES(estado.gps.lon,6) + '</span></div>' +
-      '<div class="dato"><span class="clave">Precisión</span><span class="valor"><span class="pildora ' + clase + '">±' + numeroES(p,0) + ' m</span></span></div>';
+      '<div class="dato"><span class="clave">Latitud</span><span class="valor mono">' + numeroLegible(estado.gps.lat,6) + '</span></div>' +
+      '<div class="dato"><span class="clave">Longitud</span><span class="valor mono">' + numeroLegible(estado.gps.lon,6) + '</span></div>' +
+      '<div class="dato"><span class="clave">Precisión</span><span class="valor"><span class="pildora ' + clase + '">±' + numeroLegible(p,0) + ' m</span></span></div>';
   }else{
     caja.innerHTML = '<div class="nota-aviso">' + escaparHTML(estado.errorGPS || "Buscando satélites…") + '</div>';
   }
@@ -1540,7 +1623,9 @@ function tecladoNumerico(proyecto, campo, indice){
 
 function pintarMarcasSitio(){
   const marcas = [];
-  if(estado.casuistica) marcas.push('<span class="pildora">' + escaparHTML(estado.casuistica) + "</span>");
+  casuisticasElegidas().forEach(c => {
+    if(c.valor) marcas.push('<span class="pildora">' + escaparHTML(c.valor) + "</span>");
+  });
   marcas.push(estado.lectura && estado.lectura.manual
     ? '<span class="pildora aviso">a mano</span>'
     : '<span class="pildora ok">leído</span>');
@@ -1824,7 +1909,7 @@ async function hacerFoto(){
       proyecto: estado.proyecto ? estado.proyecto.nombre : "",
       serie: estado.lectura ? estado.lectura.serie : "",
       sitio: estado.sitio ? estado.sitio.codigo : "",
-      casuistica: estado.casuistica || "",
+      casuistica: resumenCasuisticas(estado.casuisticas),
       grupo: estado.grupoActivo || "",
       tecnico: estado.tecnico || "",
       lat: estado.gps ? estado.gps.lat : null,
@@ -1945,7 +2030,7 @@ function normalizarDecimal(texto){
 }
 
 function empezarCaptura(){
-  estado.casuistica = "";
+  estado.casuisticas = [];
   estado.lectura = null;
   estado.sitio = null;
   estado.datos = {};
@@ -1979,13 +2064,16 @@ async function guardarRegistro(){
     if(valor) datos[d.etiqueta] = valor;
   });
 
+  const casuisticas = (proyecto.clasificaciones || []).map((c, i) => estado.casuisticas[i] || "");
+
   const registro = {
     id: nuevoId(),
     proyectoId: proyecto.id,
     serie: estado.lectura ? estado.lectura.serie : "",
     formato: estado.lectura ? estado.lectura.formato : "",
     manual: estado.lectura ? estado.lectura.manual : false,
-    casuistica: estado.casuistica || "",
+    casuisticas: casuisticas,
+    casuistica: resumenCasuisticas(casuisticas),
     tecnico: estado.tecnico || "",
     fecha: fecha.toISOString(),
     valores: valores,
@@ -2026,7 +2114,7 @@ async function guardarRegistro(){
   }
 
   if(valores.length) proyecto.ultimoSitio = valores;
-  if(registro.casuistica) proyecto.ultimaCasuistica = registro.casuistica;
+  if(registro.casuisticas.some(Boolean)) proyecto.ultimasCasuisticas = registro.casuisticas;
   proyecto.recientes = proyecto.recientes || {};
   proyecto.sitio.campos.forEach((campo, indice) => {
     const valor = valores[indice];
@@ -2059,7 +2147,11 @@ function fichaUltimo(){
   const dato = (clave, valor, mono) =>
     '<div class="dato"><span class="clave">' + escaparHTML(clave) + '</span><span class="valor' +
     (mono ? " mono" : "") + '">' + escaparHTML(String(valor)) + '</span></div>';
-  return (r.casuistica ? dato(proyecto.tipo.etiqueta || "Clasificación", r.casuistica) : "") +
+  const clasificaciones = clasificacionesDe(proyecto).map(c => {
+    const valor = casuisticasDe(r)[c.indice];
+    return valor ? dato(c.etiqueta, valor) : "";
+  }).join("");
+  return clasificaciones +
     (r.serie ? dato(proyecto.serie.etiqueta || "N. de serie", r.serie, true) : "") +
     (r.codigoSitio ? dato(proyecto.sitio.etiqueta || "Localización", r.codigoSitio, true) : "") +
     dato("Hora", soloHora(new Date(r.fecha)), true) +
@@ -2199,8 +2291,10 @@ function definicionColumnas(proyecto){
   if(proyecto.serie.activo)
     columnas.push({titulo: proyecto.serie.etiqueta || "N. serie", saca: r => r.serie || ""});
 
-  if(proyecto.tipo.activo)
-    columnas.push({titulo: proyecto.tipo.etiqueta || "Casuistica", saca: r => r.casuistica || ""});
+  clasificacionesDe(proyecto).forEach(clas => {
+    columnas.push({titulo: clas.etiqueta || "Casuistica",
+                   saca: r => casuisticasDe(r)[clas.indice] || ""});
+  });
 
   if(proyecto.sitio.activo){
     columnas.push({titulo: proyecto.sitio.etiqueta || "Localizacion", saca: r => r.codigoSitio || ""});
@@ -2239,6 +2333,11 @@ function definicionColumnas(proyecto){
     {titulo:"Nota",    saca: r => r.nota || ""}
   );
   return columnas;
+}
+
+function casuisticasDe(registro){
+  if(Array.isArray(registro.casuisticas)) return registro.casuisticas;
+  return registro.casuistica ? [registro.casuistica] : [];
 }
 
 function fotosDe(registro){
@@ -2652,7 +2751,7 @@ async function pintarRegistros(){
     boton.className = "registro" + (registro.exportado ? " exportado" : "");
     const cuantas = fotosDe(registro).length;
     const segunda = [
-      registro.casuistica,
+      resumenCasuisticas(casuisticasDe(registro)),
       registro.codigoSitio,
       soloHora(new Date(registro.fecha))
     ].filter(Boolean).join("  ·  ");
@@ -2676,7 +2775,7 @@ async function pintarRegistros(){
 }
 
 const textoDeRegistro = (r) => [
-  r.serie, r.casuistica, r.codigoSitio, r.nota, r.tecnico
+  r.serie, casuisticasDe(r).join(" "), r.codigoSitio, r.nota, r.tecnico
 ].concat(Object.keys(r.datos || {}).map(k => r.datos[k])).join(" ").toLowerCase();
 
 async function abrirRegistro(id){
@@ -2692,7 +2791,10 @@ async function abrirRegistro(id){
 
   const fecha = new Date(registro.fecha);
   dato("Cuándo", soloFecha(fecha) + "  " + soloHora(fecha));
-  if(registro.casuistica) dato(proyecto.tipo.etiqueta || "Clasificación", registro.casuistica);
+  clasificacionesDe(proyecto).forEach(c => {
+    const valor = casuisticasDe(registro)[c.indice];
+    if(valor) dato(c.etiqueta, valor);
+  });
   if(registro.codigoSitio) dato(proyecto.sitio.etiqueta || "Localización", registro.codigoSitio);
   proyecto.datos.forEach(d => {
     const valor = registro.datos && registro.datos[d.etiqueta];
@@ -2792,14 +2894,14 @@ async function pintarProyecto(){
     ficha.innerHTML =
       dato("Nombre", escaparHTML(p.nombre)) +
       dato("Recorrido en campo", escaparHTML(pasos)) +
-      (p.tipo.activo ? dato(p.tipo.etiqueta, escaparHTML(p.tipo.opciones.join(" · "))) : "") +
+      clasificacionesDe(p).map(c => dato(c.etiqueta, escaparHTML(c.opciones.join(" · ")))).join("") +
       (p.sitio.activo ? dato("Campos de " + p.sitio.etiqueta.toLowerCase(),
                              escaparHTML(p.sitio.campos.join(" · "))) : "") +
       (p.datos.length ? dato("Datos que se apuntan",
          escaparHTML(p.datos.map(d => d.etiqueta + (d.unidad ? " (" + d.unidad + ")" : "")).join(" · "))) : "") +
       (p.fotos.grupos.length ? dato("Grupos de foto", escaparHTML(p.fotos.grupos.join(" · "))) : "") +
-      dato("Capturado", c.registros + (c.registros === 1 ? " registro" : " registros") +
-                        "  ·  " + c.fotos + " fotos  ·  " + tamanoLegible(c.bytes)) +
+      dato("Capturado", plural(c.registros, "registro") + "  ·  " + plural(c.fotos, "foto") +
+                        "  ·  " + tamanoLegible(c.bytes)) +
       dato("Última exportación", p.exportado
         ? soloFecha(new Date(p.exportado)) + " " + soloHora(new Date(p.exportado))
         : "todavía no");
@@ -2819,9 +2921,10 @@ async function pintarProyecto(){
     const plantilla = plantillaPorId(proyecto.plantilla);
     tarjeta.innerHTML =
       '<div class="cuerpo"><div class="nombre">' + escaparHTML(proyecto.nombre) + '</div>' +
-      '<div class="detalle">' + escaparHTML(plantilla.nombre) + ' · ' + c.registros + ' registros · ' +
-      c.fotos + ' fotos · ' + tamanoLegible(c.bytes) +
-      ' · creado ' + soloFecha(new Date(proyecto.creado)) + '</div></div>';
+      '<div class="detalle">' + escaparHTML(plantilla.nombre) + ' · ' +
+      plural(c.registros, "registro") + ' · ' + plural(c.fotos, "foto") + ' · ' + tamanoLegible(c.bytes) +
+      ' · <span class="nowrap">creado ' + soloFecha(new Date(proyecto.creado)) +
+      '</span></div></div>';
     const abrir = document.createElement("button");
     abrir.type = "button"; abrir.className = "btn estrecho";
     abrir.textContent = abierto ? "Abierto" : "Abrir";
@@ -2843,11 +2946,16 @@ async function abrirProyecto(id){
     avisar("Al proyecto le faltaba: " + faltas.join(", ") + ". Se ha completado con lo de defectos.", "aviso");
     await guardarEn("proyectos", proyecto);
   }
+  if(proyecto.tipo !== undefined || proyecto.ultimaCasuistica !== undefined){
+    delete proyecto.tipo;
+    delete proyecto.ultimaCasuistica;
+    await guardarEn("proyectos", proyecto);
+  }
   estado.proyecto = proyecto;
   estado.registrosCache = (await leerTodo("registros", "porProyecto", id))
     .sort((a,b) => a.fecha.localeCompare(b.fecha));
   estado.ultimo = estado.registrosCache[estado.registrosCache.length - 1] || null;
-  estado.casuistica = ""; estado.lectura = null; estado.sitio = null; estado.datos = {};
+  estado.casuisticas = []; estado.lectura = null; estado.sitio = null; estado.datos = {};
   estado.grupoActivo = proyecto.fotos.grupos[0] || "";
   recordar("proyecto_abierto", id);
   pintarCabecera();
@@ -2890,9 +2998,8 @@ function pintarPlantillas(){
 
 function volcarPlantilla(){
   const forma = plantillaPorId(plantillaElegida).arma();
-  $("np-usa-tipo").checked = forma.tipo.activo;
-  $("np-etiqueta-tipo").value = forma.tipo.etiqueta;
-  $("np-casuisticas").value = forma.tipo.opciones.join("\n");
+  clasForma = forma.clasificaciones.map(c => ({etiqueta: c.etiqueta, opciones: c.opciones.join("\n")}));
+  pintarClasificacionesForma();
   $("np-usa-serie").checked = forma.serie.activo;
   $("np-etiqueta-serie").value = forma.serie.etiqueta;
   $("np-serie-opcional").checked = forma.serie.opcional;
@@ -2906,7 +3013,65 @@ function volcarPlantilla(){
   refrescarEjemploCodigo();
 }
 
-const lineasDe = (id) => $(id).value.split("\n").map(l => l.trim()).filter(Boolean);
+const lineasDeTexto = (texto) => String(texto).split("\n").map(l => l.trim()).filter(Boolean);
+const lineasDe = (id) => lineasDeTexto($(id).value);
+
+let clasForma = [];
+
+function leerClasificacionesForma(){
+  const cajas = $("np-clasificaciones").querySelectorAll(".clas-forma");
+  clasForma = Array.prototype.map.call(cajas, caja => ({
+    etiqueta: caja.querySelector(".clas-etiqueta").value,
+    opciones: caja.querySelector(".clas-opciones").value
+  }));
+}
+
+function pintarClasificacionesForma(){
+  const caja = $("np-clasificaciones");
+  caja.innerHTML = "";
+  if(!clasForma.length){
+    const vacio = document.createElement("div");
+    vacio.className = "nota-aviso";
+    vacio.textContent = "Sin pasos de clasificación: cada registro empezará directamente " +
+                        "por lo siguiente que tengas encendido.";
+    caja.appendChild(vacio);
+  }
+  clasForma.forEach((clas, i) => {
+    const caja1 = document.createElement("div");
+    caja1.className = "clas-forma";
+    caja1.innerHTML =
+      '<div class="cabeza"><b>Paso ' + (i + 1) + '</b></div>' +
+      '<label class="campo"><span>Cómo se llama</span>' +
+        '<input type="text" class="clas-etiqueta" autocomplete="off" placeholder="Defecto"></label>' +
+      '<label class="campo"><span>Opciones, una por línea (máximo ' + TOPE_CASUISTICAS + ')</span>' +
+        '<textarea class="clas-opciones" rows="4" placeholder="Vidrio roto&#10;Célula quemada"></textarea></label>';
+    caja1.querySelector(".clas-etiqueta").value = clas.etiqueta;
+    caja1.querySelector(".clas-opciones").value = clas.opciones;
+    const quitar = document.createElement("button");
+    quitar.type = "button"; quitar.className = "abc"; quitar.textContent = "Quitar";
+    quitar.addEventListener("click", () => {
+      leerClasificacionesForma();
+      clasForma.splice(i, 1);
+      pintarClasificacionesForma();
+    });
+    caja1.querySelector(".cabeza").appendChild(quitar);
+    caja.appendChild(caja1);
+  });
+  const boton = $("bt-np-anadir-clas");
+  boton.disabled = clasForma.length >= TOPE_CLASIFICACIONES;
+  boton.textContent = boton.disabled
+    ? "Ya hay " + TOPE_CLASIFICACIONES + " pasos (el máximo)"
+    : "Añadir paso de clasificación";
+}
+
+function anadirClasificacionForma(){
+  leerClasificacionesForma();
+  if(clasForma.length >= TOPE_CLASIFICACIONES) return;
+  clasForma.push({etiqueta: "", opciones: ""});
+  pintarClasificacionesForma();
+  const cajas = $("np-clasificaciones").querySelectorAll(".clas-etiqueta");
+  if(cajas.length) cajas[cajas.length - 1].focus();
+}
 
 function inicialesRepetidas(campos){
   const letras = campos.map(c => limpiarCodigo(c).slice(0,1).toUpperCase()).filter(Boolean);
@@ -2943,15 +3108,29 @@ async function crearProyecto(){
   const nombre = $("np-nombre").value.trim();
   if(!nombre){ avisar("Ponle un nombre al proyecto.", "error"); return; }
 
-  const opciones = lineasDe("np-casuisticas");
-  const usaTipo = $("np-usa-tipo").checked;
-  if(usaTipo && !opciones.length){
-    avisar("Has dejado el paso de clasificación encendido pero sin opciones.", "error"); return;
+  leerClasificacionesForma();
+  const clasificaciones = [];
+  for(let i = 0; i < clasForma.length; i++){
+    const etiqueta = clasForma[i].etiqueta.trim() || ("Clasificación " + (i + 1));
+    const opciones = lineasDeTexto(clasForma[i].opciones);
+    if(!opciones.length){
+      avisar("El paso de clasificación «" + etiqueta + "» no tiene opciones: ponle opciones o quítalo.", "error");
+      return;
+    }
+    if(opciones.length > TOPE_CASUISTICAS){
+      avisar("«" + etiqueta + "» tiene " + opciones.length + " opciones. Como mucho " +
+             TOPE_CASUISTICAS + ": con más no caben en botones grandes. Si no caben en " +
+             TOPE_CASUISTICAS + ", casi siempre son dos preguntas y van en dos pasos.", "error");
+      return;
+    }
+    if(clasificaciones.some(c => c.etiqueta.toLowerCase() === etiqueta.toLowerCase())){
+      avisar("Hay dos pasos de clasificación llamados «" + etiqueta +
+             "». Ponles nombres distintos o en el Excel no se podrán distinguir.", "error");
+      return;
+    }
+    clasificaciones.push({etiqueta: etiqueta, opciones: opciones});
   }
-  if(opciones.length > TOPE_CASUISTICAS){
-    avisar("Como mucho " + TOPE_CASUISTICAS + " opciones: con más no caben en botones grandes.", "error");
-    return;
-  }
+  const usaTipo = clasificaciones.length > 0;
   const campos = lineasDe("np-campos");
   const usaSitio = $("np-usa-sitio").checked;
   if(usaSitio && !campos.length){
@@ -2972,8 +3151,7 @@ async function crearProyecto(){
     creado: new Date().toISOString(),
     version: VERSION,
     plantilla: plantillaElegida,
-    tipo:  {activo: usaTipo, etiqueta: $("np-etiqueta-tipo").value.trim() || "Clasificación",
-            opciones: opciones},
+    clasificaciones: clasificaciones,
     serie: {activo: $("np-usa-serie").checked,
             etiqueta: $("np-etiqueta-serie").value.trim() || "N. de serie",
             opcional: $("np-serie-opcional").checked},
@@ -2981,7 +3159,7 @@ async function crearProyecto(){
             campos: campos, usarIniciales: $("np-iniciales").checked},
     datos: datos,
     fotos: {grupos: lineasDe("np-grupos")},
-    ultimaCasuistica: "",
+    ultimasCasuisticas: [],
     recientes: {},
     ultimoSitio: [],
     exportado: null
@@ -3023,7 +3201,7 @@ function proyectoDePrueba(id){
   return Object.assign({
     id: "prueba", nombre: "Proyecto de prueba", creado: new Date().toISOString(),
     version: VERSION, plantilla: id || "defectos",
-    ultimaCasuistica: "", recientes: {}, ultimoSitio: [], exportado: null
+    ultimasCasuisticas: [], recientes: {}, ultimoSitio: [], exportado: null
   }, forma);
 }
 
@@ -3031,7 +3209,8 @@ function registroDePrueba(){
   return {
     id: "r1", proyectoId: "prueba",
     serie: "MOD-A-000123", formato: "code_128", manual: false,
-    casuistica: "Vidrio roto", tecnico: "Ana Ruiz",
+    casuisticas: ["Trasera","Vidrio roto"], casuistica: "Trasera · Vidrio roto",
+    tecnico: "Ana Ruiz",
     fecha: new Date(2026, 9, 27, 9, 30, 0).toISOString(),
     valores: ["1","3","2","4","14"], codigoSitio: "1-3-2-4-14",
     datos: {}, lat: 39.1001200, lon: -3.2002100, precision: 6.2,
@@ -3050,7 +3229,7 @@ async function lanzarPruebas(){
 
   const guardado = {
     proyecto: estado.proyecto, registros: estado.registrosCache, ultimo: estado.ultimo,
-    casuistica: estado.casuistica, lectura: estado.lectura, sitio: estado.sitio,
+    casuisticas: estado.casuisticas, lectura: estado.lectura, sitio: estado.sitio,
     datos: estado.datos, grupo: estado.grupoActivo, pantalla: estado.pantalla
   };
 
@@ -3058,33 +3237,86 @@ async function lanzarPruebas(){
     comprobar("hay cuatro plantillas", 4, PLANTILLAS.length);
     PLANTILLAS.forEach(plantilla => {
       const forma = plantilla.arma();
-      const completa = ["tipo","serie","sitio","datos","fotos"].every(k => forma[k] !== undefined);
+      const completa = ["clasificaciones","serie","sitio","datos","fotos"]
+        .every(k => forma[k] !== undefined);
       comprobar("la plantilla «" + plantilla.nombre + "» esta completa", true, completa);
     });
     comprobar("una plantilla que no existe no revienta", "defectos", plantillaPorId("loquesea").id);
 
     const defectos = proyectoDePrueba("defectos");
-    comprobar("defectos: cuatro pasos", "tipo|serie|sitio|fotos", pasosDe(defectos).join("|"));
+    comprobar("defectos: dos clasificaciones y tres pasos mas",
+      "clas0|clas1|serie|sitio|fotos", pasosDe(defectos).join("|"));
     const reparaciones = proyectoDePrueba("reparaciones");
-    comprobar("reparaciones: tambien cuatro", "tipo|serie|sitio|fotos", pasosDe(reparaciones).join("|"));
+    comprobar("reparaciones: una sola clasificacion",
+      "clas0|serie|sitio|fotos", pasosDe(reparaciones).join("|"));
     const conDatos = proyectoDePrueba("contenedores");
     comprobar("contenedores trae un dato libre, asi que sale el paso",
-      "tipo|serie|sitio|datos|fotos", pasosDe(conDatos).join("|"));
+      "clas0|serie|sitio|datos|fotos", pasosDe(conDatos).join("|"));
     const soloFotos = proyectoDePrueba("blanco");
     soloFotos.serie.activo = false;
     comprobar("sin nada encendido quedan las fotos", "fotos", pasosDe(soloFotos).join("|"));
     comprobar("sin proyecto tampoco revienta", "fotos", pasosDe(null).join("|"));
 
-    comprobar("despues del tipo va la serie", "serie", pasoSiguiente(defectos, "tipo"));
+    comprobar("de la primera clasificacion se pasa a la segunda", "clas1",
+      pasoSiguiente(defectos, "clas0"));
+    comprobar("y de la segunda, a la serie", "serie", pasoSiguiente(defectos, "clas1"));
     comprobar("despues de las fotos no hay nada", "null", String(pasoSiguiente(defectos, "fotos")));
     comprobar("antes del sitio esta la serie", "serie", pasoAnterior(defectos, "sitio"));
-    comprobar("antes del primero no hay nada", "null", String(pasoAnterior(defectos, "tipo")));
+    comprobar("antes del primero no hay nada", "null", String(pasoAnterior(defectos, "clas0")));
     const sinSerie = proyectoDePrueba("defectos");
     sinSerie.serie.activo = false;
-    comprobar("si se apaga la serie, del tipo se salta al sitio", "sitio", pasoSiguiente(sinSerie, "tipo"));
+    comprobar("si se apaga la serie, de la ultima clasificacion se salta al sitio", "sitio",
+      pasoSiguiente(sinSerie, "clas1"));
 
-    comprobar("el paso se llama como diga el proyecto", "Estado", nombrePaso(conDatos, "tipo"));
-    comprobar("y en reparaciones, otra cosa", "Tipo de reparación", nombrePaso(reparaciones, "tipo"));
+    const huecos = proyectoDePrueba("blanco");
+    huecos.clasificaciones = [
+      {etiqueta:"Cara", opciones:["Delantera","Trasera"]},
+      {etiqueta:"Vacia", opciones:[]},
+      {etiqueta:"Rotura", opciones:["Impacto","Térmica"]}
+    ];
+    comprobar("una clasificacion sin opciones no es un paso", "clas0|clas2|serie|fotos",
+      pasosDe(huecos).join("|"));
+    comprobar("y los indices de las demas no se mueven", "0|2",
+      clasificacionesDe(huecos).map(c => c.indice).join("|"));
+    comprobar("clas12 se lee como el paso 12", 12, indiceClas("clas12"));
+    comprobar("y 'serie' no es un paso de clasificacion", false, esPasoClas("serie"));
+    const nueve = proyectoDePrueba("blanco");
+    nueve.clasificaciones = [{etiqueta:"A", opciones:["1"]}, {etiqueta:"B", opciones:["1"]},
+                             {etiqueta:"C", opciones:["1"]}, {etiqueta:"D", opciones:["1"]},
+                             {etiqueta:"E", opciones:["1"]}];
+    completarProyecto(nueve);
+    comprobar("mas de " + TOPE_CLASIFICACIONES + " pasos se recortan al tope",
+      TOPE_CLASIFICACIONES, nueve.clasificaciones.length);
+    comprobar("el tope de opciones por paso es 10", 10, TOPE_CASUISTICAS);
+
+    comprobar("el paso se llama como diga el proyecto", "Estado", nombrePaso(conDatos, "clas0"));
+    comprobar("y en reparaciones, otra cosa", "Tipo de reparación", nombrePaso(reparaciones, "clas0"));
+    comprobar("en defectos, el primero es la cara", "Cara", nombrePaso(defectos, "clas0"));
+    comprobar("y el segundo el defecto", "Defecto", nombrePaso(defectos, "clas1"));
+
+    const viejo = {
+      nombre: "de la version anterior",
+      tipo: {activo:true, etiqueta:"Defecto", opciones:["Vidrio roto","Marco doblado"]},
+      serie: {activo:true, etiqueta:"N. de serie", opcional:false},
+      sitio: {activo:true, etiqueta:"Localización", campos:["Zona"], usarIniciales:true},
+      datos: [], fotos: {grupos:[]}, ultimaCasuistica: "Vidrio roto"
+    };
+    completarProyecto(viejo);
+    comprobar("el paso antiguo se convierte en el primero de la lista", "Defecto",
+      viejo.clasificaciones[0].etiqueta);
+    comprobar("con sus opciones intactas", "Vidrio roto|Marco doblado",
+      viejo.clasificaciones[0].opciones.join("|"));
+    comprobar("y el recorrido sigue siendo el de siempre", "clas0|serie|sitio|fotos",
+      pasosDe(viejo).join("|"));
+    comprobar("tambien se queda la memoria de la ultima", "Vidrio roto",
+      viejo.ultimasCasuisticas[0]);
+    const vacio = {nombre:"sin clasificar", tipo:{activo:false, etiqueta:"X", opciones:[]},
+                   serie:{activo:true, etiqueta:"S", opcional:true},
+                   sitio:{activo:false, etiqueta:"L", campos:["Zona"], usarIniciales:true},
+                   datos:[], fotos:{grupos:[]}};
+    completarProyecto(vacio);
+    comprobar("un proyecto viejo sin clasificacion no se inventa una", 0,
+      vacio.clasificaciones.length);
 
     const cojo = {nombre:"cojo", sitio:{activo:true, etiqueta:"Sitio", campos:[], usarIniciales:true}};
     const faltas = completarProyecto(cojo);
@@ -3138,10 +3370,12 @@ async function lanzarPruebas(){
     comprobar("un registro sin fotos da lista vacia", 0, fotosDe({}).length);
 
     const columnasDefectos = columnasExport(defectos);
-    comprobar("defectos: las columnas de siempre, en orden",
-      "Fecha|Hora|N. de serie|Defecto|Localización|INV|CB|T|S|Módulo|Latitud|Longitud|" +
+    comprobar("defectos: una columna por cada paso de clasificacion, en orden",
+      "Fecha|Hora|N. de serie|Cara|Defecto|Localización|INV|CB|T|S|Módulo|Latitud|Longitud|" +
       "Precision GPS (m)|Fotos|Ficheros de foto|Lectura|Tecnico|Nota",
       columnasDefectos.join("|"));
+    comprobar("una clasificacion sin opciones no saca columna", -1,
+      columnasExport(huecos).indexOf("Vacia"));
     comprobar("un proyecto sin localizacion no saca esas columnas", -1,
       columnasExport(proyectoDePrueba("blanco")).indexOf("Localización"));
     const columnasRep = columnasExport(reparaciones);
@@ -3167,6 +3401,22 @@ async function lanzarPruebas(){
     const fila = filaExport(defectos, registroDePrueba());
     comprobar("la fila tiene tantos valores como columnas", columnasDefectos.length, fila.length);
     comprobar("la serie cae en su columna", "MOD-A-000123", fila[columnasDefectos.indexOf("N. de serie")]);
+    comprobar("la cara va en la suya", "Trasera", fila[columnasDefectos.indexOf("Cara")]);
+    comprobar("y el defecto en la suya, no los dos juntos", "Vidrio roto",
+      fila[columnasDefectos.indexOf("Defecto")]);
+
+    const antiguo = Object.assign(registroDePrueba(), {casuisticas: undefined, casuistica: "Vidrio roto"});
+    comprobar("un registro viejo se lee como una sola clasificacion", "Vidrio roto",
+      casuisticasDe(antiguo).join("|"));
+    const filaVieja = filaExport(defectos, antiguo);
+    comprobar("y cae en la primera columna", "Vidrio roto", filaVieja[columnasDefectos.indexOf("Cara")]);
+    comprobar("dejando la segunda vacia, no a medias", "",
+      filaVieja[columnasDefectos.indexOf("Defecto")]);
+    comprobar("un registro sin ninguna clasificacion da lista vacia", 0, casuisticasDe({}).length);
+    comprobar("el resumen de una linea junta lo elegido", "Trasera · Vidrio roto",
+      resumenCasuisticas(["Trasera","Vidrio roto"]));
+    comprobar("y se salta los pasos sin contestar", "Trasera",
+      resumenCasuisticas(["Trasera",""]));
     comprobar("el modulo tambien", "14", fila[columnasDefectos.indexOf("Módulo")]);
     comprobar("la latitud sale con siete decimales", "39.1001200", fila[iLat]);
     comprobar("y el tecnico viaja", "Ana Ruiz", fila[columnasDefectos.indexOf("Tecnico")]);
@@ -3309,6 +3559,54 @@ async function lanzarPruebas(){
       getComputedStyle($("velo-nuevo")).display !== "none");
     cerrarVelo("velo-nuevo");
 
+    estado.proyecto = defectos;
+    estado.casuisticas = [];
+    pintarCasuisticas(0);
+    comprobar("la pregunta es la del paso 1", "Cara", $("tipo-pregunta").textContent);
+    comprobar("y salen sus dos botones", 2, $("botones-casuistica").children.length);
+    pintarCasuisticas(1);
+    comprobar("la del paso 2 es la suya", "Defecto", $("tipo-pregunta").textContent);
+    comprobar("con sus cuatro opciones", 4, $("botones-casuistica").children.length);
+    const mostrarReal = mostrar;
+    let fueA = "";
+    mostrar = async (destino) => { fueA = destino; };
+    try{ $("botones-casuistica").children[0].click(); }
+    finally{ mostrar = mostrarReal; }
+    comprobar("al pulsar una opcion se guarda en su paso", "Vidrio roto", estado.casuisticas[1]);
+    comprobar("y no toca la del otro paso", "undefined", String(estado.casuisticas[0]));
+    comprobar("y lleva al paso siguiente", "serie", fueA);
+    estado.casuisticas = ["Trasera","Vidrio roto"];
+    estado.pantalla = "serie";
+    pintarTiraCasuistica();
+    comprobar("la tira ensenia los dos pasos elegidos", 2, $("tira-casuistica").children.length);
+    comprobar("y se ve", true, getComputedStyle($("tira-casuistica")).display !== "none");
+    estado.pantalla = "clas1";
+    pintarTiraCasuistica();
+    comprobar("en el paso 2 la tira solo ensenia el paso 1", 1,
+      $("tira-casuistica-tipo").children.length);
+
+    abrirNuevoProyecto();
+    comprobar("el formulario sale con los dos pasos de defectos", 2,
+      $("np-clasificaciones").querySelectorAll(".clas-forma").length);
+    anadirClasificacionForma();
+    comprobar("se puede aniadir otro", 3,
+      $("np-clasificaciones").querySelectorAll(".clas-forma").length);
+    anadirClasificacionForma();
+    anadirClasificacionForma();
+    comprobar("pero no mas de " + TOPE_CLASIFICACIONES, TOPE_CLASIFICACIONES,
+      $("np-clasificaciones").querySelectorAll(".clas-forma").length);
+    comprobar("y el boton se apaga al llegar al tope", true, $("bt-np-anadir-clas").disabled);
+    $("np-clasificaciones").querySelectorAll(".clas-forma")[3]
+      .querySelector(".clas-etiqueta").value = "Escrito a mano";
+    leerClasificacionesForma();
+    comprobar("lo escrito no se pierde al repintar", "Escrito a mano", clasForma[3].etiqueta);
+    cerrarVelo("velo-nuevo");
+
+    comprobar("el tamanio lleva punto, no coma", "1.5 MB", tamanoLegible(1024 * 1024 * 1.5));
+    comprobar("un decimal en pantalla va con punto", "6.2", numeroLegible(6.2, 1));
+    comprobar("un registro no se escribe en plural", "1 registro", plural(1, "registro"));
+    comprobar("y dos si", "2 registros", plural(2, "registro"));
+
     const temaOriginal = document.documentElement.getAttribute("data-tema");
     aplicarTema("claro");
     const rojoClaro = colorMarca("--rojo"), fondoClaro = colorMarca("--fondo");
@@ -3322,12 +3620,16 @@ async function lanzarPruebas(){
     estado.proyecto = guardado.proyecto;
     estado.registrosCache = guardado.registros;
     estado.ultimo = guardado.ultimo;
-    estado.casuistica = guardado.casuistica;
+    estado.casuisticas = guardado.casuisticas;
     estado.lectura = guardado.lectura;
     estado.sitio = guardado.sitio;
     estado.datos = guardado.datos;
     estado.grupoActivo = guardado.grupo;
+    estado.pantalla = guardado.pantalla;
     pintarCabecera();
+    pintarTiraCasuistica();
+    pintarNav();
+    pintarPasos();
   }
   return pruebas;
 }
@@ -3412,6 +3714,7 @@ function conectarEventos(){
   $("bt-nuevo-proyecto").addEventListener("click", abrirNuevoProyecto);
   $("bt-cancelar-nuevo").addEventListener("click", () => cerrarVelo("velo-nuevo"));
   $("bt-crear").addEventListener("click", crearProyecto);
+  $("bt-np-anadir-clas").addEventListener("click", anadirClasificacionForma);
   $("np-campos").addEventListener("input", refrescarEjemploCodigo);
   $("np-iniciales").addEventListener("change", refrescarEjemploCodigo);
   $("bt-proyecto-capturar").addEventListener("click", () => {
@@ -3420,9 +3723,11 @@ function conectarEventos(){
   });
 
   $("bt-tipo-saltar").addEventListener("click", () => {
-    estado.casuistica = "";
+    if(!esPasoClas(estado.pantalla)) return;
+    const indice = indiceClas(estado.pantalla);
+    estado.casuisticas[indice] = "";
     pintarTiraCasuistica();
-    seguirDesde("tipo");
+    seguirDesde("clas" + indice);
   });
 
   $("bt-manual").addEventListener("click", () => {
