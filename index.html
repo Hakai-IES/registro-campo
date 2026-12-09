@@ -597,7 +597,7 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 <div class="aviso-flotante oculto" id="aviso"></div>
 
 <!-- ============ VELO: teclear el codigo a mano ============ -->
-<div class="velo oculto" id="velo-manual">
+<div class="velo" id="velo-manual">
   <div class="modal">
     <h3>Teclear el número de serie</h3>
     <p style="font-size:.88rem;color:var(--texto-suave);margin:.2em 0 .8em">
@@ -617,7 +617,7 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 </div>
 
 <!-- ============ VELO: acerca de ============ -->
-<div class="velo oculto" id="velo-acerca">
+<div class="velo" id="velo-acerca">
   <div class="modal">
     <h3>Acerca de</h3>
     <div id="texto-acerca"></div>
@@ -628,7 +628,7 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 </div>
 
 <!-- ============ VELO: nuevo proyecto ============ -->
-<div class="velo oculto" id="velo-nuevo">
+<div class="velo" id="velo-nuevo">
   <div class="modal">
     <h3>Nuevo proyecto</h3>
 
@@ -713,7 +713,7 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 </div>
 
 <!-- ============ VELO: ver / corregir un registro ============ -->
-<div class="velo oculto" id="velo-registro">
+<div class="velo" id="velo-registro">
   <div class="modal">
     <h3 id="vr-titulo">Registro</h3>
     <div id="vr-cuerpo"></div>
@@ -725,7 +725,7 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 </div>
 
 <!-- ============ VELO: ajustes de este móvil ============ -->
-<div class="velo oculto" id="velo-ajustes">
+<div class="velo" id="velo-ajustes">
   <div class="modal">
     <h3>Ajustes de este móvil</h3>
     <div class="bloque">
@@ -759,7 +759,7 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 </div>
 
 <!-- ============ VELO: confirmar ============ -->
-<div class="velo oculto" id="velo-confirmar">
+<div class="velo" id="velo-confirmar">
   <div class="modal">
     <h3 id="conf-titulo"></h3>
     <div id="conf-texto"></div>
@@ -772,9 +772,9 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 
 <script>
 const HERRAMIENTA    = "Registro de Campo";
-const VERSION        = "1.1.0";
+const VERSION        = "1.1.1";
 const AUTOR          = "Mario Martínez";
-const FECHA_VERSION  = "2026-12-02";
+const FECHA_VERSION  = "2026-12-09";
 const CREDITO        = HERRAMIENTA + " v" + VERSION + "  ·  by " + AUTOR;
 
 const $ = (id) => document.getElementById(id);
@@ -835,7 +835,8 @@ function avisar(texto, tipo, milisegundos){
     milisegundos || (tipo === "error" ? 5000 : 2600));
 }
 
-function abrirVelo(id){ $(id).classList.add("visible"); }
+function abrirVelo(id){
+  $(id).classList.remove("oculto"); $(id).classList.add("visible"); }
 function cerrarVelo(id){ $(id).classList.remove("visible"); }
 
 function avisarLargo(titulo, texto){
@@ -3290,6 +3291,23 @@ async function lanzarPruebas(){
       "el movil no ha devuelto la foto", mensaje);
     comprobar("el limite de espera es razonable para un movil lento", true,
       ESPERA_FOTO >= 5000 && ESPERA_FOTO <= 20000);
+
+    const velos = ["velo-nuevo", "velo-registro", "velo-ajustes",
+                   "velo-manual", "velo-acerca", "velo-confirmar"];
+    const noSeVen = velos.filter(id => {
+      abrirVelo(id);
+      const visible = getComputedStyle($(id)).display !== "none";
+      cerrarVelo(id);
+      return !visible;
+    });
+    comprobar("los seis modales se ven al abrirlos", "", noSeVen.join("|"));
+    comprobar("y se esconden al cerrarlos", "",
+      velos.filter(id => getComputedStyle($(id)).display !== "none").join("|"));
+
+    $("bt-nuevo-proyecto").click();
+    comprobar("el boton Nuevo proyecto abre su ventana", true,
+      getComputedStyle($("velo-nuevo")).display !== "none");
+    cerrarVelo("velo-nuevo");
 
     const temaOriginal = document.documentElement.getAttribute("data-tema");
     aplicarTema("claro");
