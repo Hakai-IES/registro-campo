@@ -288,10 +288,12 @@ input.dato-codigo{font-family:Consolas,"Courier New",monospace;text-transform:up
 .lista{display:flex;flex-direction:column;gap:8px}
 .tarjeta{
   border:1px solid var(--borde);border-radius:var(--r);padding:12px;background:var(--fondo);
-  display:flex;gap:10px;align-items:center;text-align:left;width:100%;cursor:pointer;color:var(--texto);
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;text-align:left;
+  width:100%;cursor:pointer;color:var(--texto);
 }
+.tarjeta .btn{flex:1 1 auto}
 .tarjeta.activa{border-color:var(--acento);border-width:2px;background:var(--tinte-cabecera)}
-.tarjeta .cuerpo{flex:1;min-width:0}
+.tarjeta .cuerpo{flex:1 1 180px;min-width:0}
 .tarjeta .nombre{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tarjeta .detalle{font-size:.8rem;color:var(--texto-suave)}
 .nowrap{white-space:nowrap}
@@ -796,7 +798,7 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 
 <script>
 const HERRAMIENTA    = "Registro de Campo";
-const VERSION        = "1.2.0";
+const VERSION        = "1.2.1";
 const AUTOR          = "Mario Martínez";
 const FECHA_VERSION  = "2026-12-09";
 const CREDITO        = HERRAMIENTA + " v" + VERSION + "  ·  by " + AUTOR;
@@ -1626,9 +1628,11 @@ function pintarMarcasSitio(){
   casuisticasElegidas().forEach(c => {
     if(c.valor) marcas.push('<span class="pildora">' + escaparHTML(c.valor) + "</span>");
   });
-  marcas.push(estado.lectura && estado.lectura.manual
-    ? '<span class="pildora aviso">a mano</span>'
-    : '<span class="pildora ok">leído</span>');
+  marcas.push(!estado.lectura
+    ? '<span class="pildora aviso">sin serie</span>'
+    : (estado.lectura.manual
+        ? '<span class="pildora aviso">a mano</span>'
+        : '<span class="pildora ok">leído</span>'));
   marcas.push(pildoraGPS());
   $("sitio-marcas").innerHTML = marcas.join(" ");
 }
@@ -1636,10 +1640,11 @@ function pintarMarcasSitio(){
 function prepararPantallaSitio(){
   $("sitio-titulo").textContent = estado.proyecto.sitio.etiqueta || "Localización";
   const proyecto = estado.proyecto;
-  $("sitio-serie").textContent = estado.lectura.serie;
+  const serie = estado.lectura ? estado.lectura.serie : "";
+  $("sitio-serie").textContent = serie || "(sin serie)";
   pintarMarcasSitio();
 
-  const repetido = estado.registrosCache.filter(r => r.serie === estado.lectura.serie);
+  const repetido = serie ? estado.registrosCache.filter(r => r.serie === serie) : [];
   const avisos = [];
   if(repetido.length){
     const previo = repetido[repetido.length-1];
@@ -1733,10 +1738,8 @@ const ANCHO_TIPO = {1:1, 2:1, 3:2, 4:4, 5:8, 7:1};
 function entradaTIFF(etiqueta, tipo, cuenta, bytes){
   return {etiqueta: etiqueta, tipo: tipo, cuenta: cuenta, bytes: bytes};
 }
-const textoASCII = (texto) => {
-  const limpio = sinAcentos(String(texto)).replace(/[^\x20-\x7E]/g, "-") + "\0";
-  return new TextEncoder().encode(limpio);
-};
+const soloASCII = (texto) => sinAcentos(String(texto)).replace(/[^\x20-\x7E]/g, "-");
+const textoASCII = (texto) => new TextEncoder().encode(soloASCII(texto) + "\0");
 const numeroLONG = (n) => {
   const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n, true); return b;
 };
@@ -1830,7 +1833,7 @@ function segmentoEXIF(datos){
   ];
 
   const cabeceraComentario = new TextEncoder().encode("ASCII\0\0\0");
-  const cuerpoComentario = new TextEncoder().encode(sinAcentos(comentario));
+  const cuerpoComentario = new TextEncoder().encode(soloASCII(comentario));
   const bytesComentario = new Uint8Array(cabeceraComentario.length + cuerpoComentario.length);
   bytesComentario.set(cabeceraComentario, 0);
   bytesComentario.set(cuerpoComentario, cabeceraComentario.length);
@@ -2668,7 +2671,7 @@ async function pintarExportar(){
 
   $("ficha-exportar").innerHTML =
     '<div class="dato"><span class="clave">Proyecto</span><span class="valor">' + escaparHTML(proyecto.nombre) + '</span></div>' +
-    '<div class="dato"><span class="clave">Módulos</span><span class="valor">' + registros.length + '</span></div>' +
+    '<div class="dato"><span class="clave">Registros</span><span class="valor">' + registros.length + '</span></div>' +
     '<div class="dato"><span class="clave">Con GPS</span><span class="valor">' + conGPS + ' de ' + registros.length + '</span></div>' +
     '<div class="dato"><span class="clave">Fotos</span><span class="valor">' + fotos.length + ' · ' + tamanoLegible(bytes) + '</span></div>' +
     '<div class="dato"><span class="clave">ZIP que saldrán</span><span class="valor">' + (fotos.length ? partes : 1) + '</span></div>';
@@ -2702,13 +2705,15 @@ async function borrarFotosExportadas(){
   if(!fotos.length){ avisar("No hay fotos exportadas que borrar.", "error"); return; }
   const bytes = fotos.reduce((suma,f) => suma + (f.tamano||0), 0);
   const seguir = await confirmar("Borrar fotos exportadas",
-    "Se borran <b>" + fotos.length + " fotos</b> (" + tamanoLegible(bytes) + ") de módulos ya exportados.<br><br>"
+    "Se borran <b>" + plural(fotos.length, "foto") + "</b> (" + tamanoLegible(bytes) +
+      ") de registros ya exportados.<br><br>"
     + "Comprueba antes que el ZIP está de verdad en el ordenador: aquí ya no habrá copia. "
-    + "Los datos de los módulos se conservan.", "Borrar fotos");
+    + "Los datos de los registros se conservan, y el Excel sigue diciendo cómo se "
+    + "llamaba cada foto.", "Borrar fotos");
   if(!seguir) return;
   for(const foto of fotos) await borrarDe("fotos", foto.id);
   await pintarExportar();
-  avisar(fotos.length + " fotos borradas", "hecho");
+  avisar(plural(fotos.length, "foto borrada", "fotos borradas"), "hecho");
 }
 
 async function pintarRegistros(){
@@ -3496,6 +3501,22 @@ async function lanzarPruebas(){
     comprobar("y el grupo de la foto", true,
       String.fromCharCode.apply(null, leido.exif[0x9286].slice(8)).indexOf("Grupo: Antes") > 0);
 
+    const conVarias = segmentoEXIF(Object.assign({}, datosFoto,
+      {casuistica: "Trasera · Microfisuras extensas · Grave"}));
+    const leidoVarias = leerEXIF(conVarias);
+    comprobar("ningun byte del comentario se sale del ASCII", "",
+      Array.from(leidoVarias.exif[0x9286].slice(8)).filter(b => b > 126)
+        .map(b => b.toString(16)).join("|"));
+    comprobar("ni los de la descripcion y el programa", false,
+      /[^\x00-\x7F]/.test((leidoVarias.principal[0x010E] || "") +
+                           (leidoVarias.principal[0x0131] || "")));
+    const comentarioVarias = String.fromCharCode.apply(null,
+      leidoVarias.exif[0x9286].slice(8));
+    comprobar("y las clasificaciones se separan con un guion",
+      true, comentarioVarias.indexOf("Trasera - Microfisuras extensas - Grave") > 0);
+    comprobar("soloASCII deja los acentos sin tilde y lo demas en guion",
+      "Modulo con fisura - grave", soloASCII("Módulo con fisura · grave"));
+
     const grados = (trozos) => trozos[0] + trozos[1]/60 + trozos[2]/3600;
     comprobar("la latitud vuelve igual", "39.100120", grados(leido.gps[0x0002]).toFixed(6));
     comprobar("la longitud tambien", "3.200210", grados(leido.gps[0x0004]).toFixed(6));
@@ -3558,6 +3579,46 @@ async function lanzarPruebas(){
     comprobar("el boton Nuevo proyecto abre su ventana", true,
       getComputedStyle($("velo-nuevo")).display !== "none");
     cerrarVelo("velo-nuevo");
+
+    const descarga = proyectoDePrueba("contenedores");
+    estado.proyecto = descarga;
+    estado.registrosCache = [];
+    estado.lectura = null; estado.sitio = null; estado.casuisticas = [];
+    let reviento = "";
+    try{ prepararPantallaSitio(); }catch(e){ reviento = e.message; }
+    comprobar("la pantalla de localizacion se pinta sin lectura", "", reviento);
+    comprobar("y dice que no hay serie", "(sin serie)", $("sitio-serie").textContent);
+    comprobar("sin serie no sale el aviso de duplicado", "none", $("sitio-avisos").style.display);
+    estado.registrosCache = [{serie:"", codigoSitio:"C1-P1-M1", fecha:new Date().toISOString()},
+                             {serie:"", codigoSitio:"C1-P2-M1", fecha:new Date().toISOString()}];
+    prepararPantallaSitio();
+    comprobar("ni con dos registros sin serie", "none", $("sitio-avisos").style.display);
+    estado.lectura = {serie:"MOD-A-000123", formato:"code_128", manual:false, fecha:new Date()};
+    estado.registrosCache = [{serie:"MOD-A-000123", codigoSitio:"1-2-3-4-5", fecha:new Date().toISOString()}];
+    prepararPantallaSitio();
+    comprobar("con la serie repetida si avisa", true, $("sitio-avisos").style.display !== "none");
+    comprobar("leida de verdad, la pildora dice leido", true, /leído/.test($("sitio-marcas").innerHTML));
+    estado.lectura = {serie:"X", formato:"", manual:true, fecha:new Date()};
+    pintarMarcasSitio();
+    comprobar("tecleada, lo dice", true, /a mano/.test($("sitio-marcas").innerHTML));
+    estado.lectura = null;
+    pintarMarcasSitio();
+    comprobar("y sin lectura NO dice leido", false, /leído/.test($("sitio-marcas").innerHTML));
+    comprobar("dice sin serie", true, /sin serie/.test($("sitio-marcas").innerHTML));
+
+    comprobar("la pantalla de exportar no llama modulos a los registros", false,
+      /Módulos<\/span>/.test(pintarExportar.toString()));
+    comprobar("ni el aviso de liberar espacio", false, /módulos/.test(borrarFotosExportadas.toString()));
+    comprobar("una foto no se escribe en plural", "1 foto borrada",
+      plural(1, "foto borrada", "fotos borradas"));
+    const sinPasoSerie = proyectoDePrueba("defectos");
+    sinPasoSerie.serie.activo = false;
+    estado.proyecto = sinPasoSerie; estado.lectura = null; estado.registrosCache = [];
+    comprobar("si la serie esta apagada, no es un paso", -1, pasosDe(sinPasoSerie).indexOf("serie"));
+    reviento = "";
+    try{ prepararPantallaSitio(); }catch(e){ reviento = e.message; }
+    comprobar("y la localizacion se pinta igual", "", reviento);
+    estado.registrosCache = [];
 
     estado.proyecto = defectos;
     estado.casuisticas = [];
@@ -3745,7 +3806,6 @@ function conectarEventos(){
   $("bt-linterna").addEventListener("click", alternarLinterna);
   $("bt-serie-saltar").addEventListener("click", () => {
     estado.lectura = null;
-    if(pasoSiguiente(estado.proyecto, "serie") === "sitio") prepararPantallaSitio();
     seguirDesde("serie");
   });
 
