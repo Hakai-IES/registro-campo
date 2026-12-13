@@ -157,10 +157,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
   padding:20px;text-align:center;color:#fff;font-size:.9rem;background:#000;
 }
 .linterna{
-  position:absolute;right:10px;bottom:10px;border:0;border-radius:50%;
+  position:absolute;right:10px;top:10px;z-index:6;border:0;border-radius:50%;
   width:52px;height:52px;background:rgba(0,0,0,.55);color:#fff;font-size:1.4rem;cursor:pointer;
 }
 .linterna.encendida{background:var(--naranja)}
+.zoom{position:absolute;left:10px;top:10px;z-index:6;display:flex;gap:6px}
+.zoom button{
+  border:0;border-radius:18px;min-width:52px;height:52px;padding:0 10px;
+  background:rgba(0,0,0,.55);color:#fff;font-size:1rem;font-weight:600;cursor:pointer;
+}
+.zoom button.activo{background:var(--acento-fondo)}
+.toque-foco{
+  position:absolute;z-index:6;width:64px;height:64px;margin:-32px 0 0 -32px;
+  border:2px solid #fff;border-radius:50%;pointer-events:none;
+}
+.toque-foco.animar{animation:foco .9s ease-out forwards}
+@keyframes foco{
+  0%{transform:scale(1.4);opacity:0}
+  25%{transform:scale(1);opacity:1}
+  100%{transform:scale(1);opacity:0}
+}
 
 .disparador{
   width:78px;height:78px;border-radius:50%;flex:0 0 auto;
@@ -617,6 +633,7 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
   <video id="video" playsinline autoplay muted></video>
   <div class="marco" id="marco"></div>
   <button type="button" class="linterna oculto" id="bt-linterna" title="Linterna">&#9728;</button>
+  <div class="zoom oculto" id="zoom"></div>
   <div class="aviso-camara oculto" id="aviso-camara"></div>
 </div>
 
@@ -798,9 +815,9 @@ pre.prueba{white-space:pre-wrap;font-family:Consolas,"Courier New",monospace;fon
 
 <script>
 const HERRAMIENTA    = "Registro de Campo";
-const VERSION        = "1.2.1";
+const VERSION        = "1.3.0";
 const AUTOR          = "Mario Martínez";
-const FECHA_VERSION  = "2026-12-09";
+const FECHA_VERSION  = "2026-12-13";
 const CREDITO        = HERRAMIENTA + " v" + VERSION + "  ·  by " + AUTOR;
 
 const $ = (id) => document.getElementById(id);
@@ -1217,7 +1234,7 @@ async function mostrar(nombre){
   if(esPasoClas(nombre))     pintarCasuisticas(indiceClas(nombre));
   if(nombre === "sitio")     prepararPantallaSitio();
   if(nombre === "datos")     pintarCamposDatos();
-  if(nombre === "fotos")     pintarGruposFoto();
+  if(nombre === "fotos"){    prepararPantallaFotos(); pintarGruposFoto(); }
   if(nombre === "registros") await pintarRegistros();
   if(nombre === "exportar")  await pintarExportar();
   if(nombre === "proyecto")  await pintarProyecto();
@@ -1334,6 +1351,10 @@ let bucleLector = null;
 let ultimaLectura = "";
 let repeticionesLectura = 0;
 let linternaEncendida = false;
+let zoomActual = 1;
+let topesZoom = null;        // {min,max,step} de la camara, o null si no tiene
+let modosFoco = [];          // los que admite: continuous, single-shot, manual
+let volverAContinuo = null;  // temporizador para soltar el enfoque fijo
 
 const FORMATOS_QUERIDOS = ["code_128","code_39","code_93","codabar","ean_13","ean_8",
                            "itf","qr_code","data_matrix","pdf417","upc_a","upc_e"];
@@ -1414,6 +1435,8 @@ async function encenderCamara(){
     mostrarAvisoCamara("");
     const capacidades = pistaVideo.getCapabilities ? pistaVideo.getCapabilities() : {};
     $("bt-linterna").classList.toggle("oculto", !("torch" in capacidades));
+    prepararZoom(capacidades);
+    await ponerEnfoqueContinuo(capacidades);
     return true;
   }catch(error){
     mostrarAvisoCamara(diagnosticoCamara(error));
@@ -1452,6 +1475,9 @@ function apagarCamara(){
   if(flujo){ flujo.getTracks().forEach(p => p.stop()); flujo = null; pistaVideo = null; }
   linternaEncendida = false;
   $("bt-linterna").classList.remove("encendida");
+  if(volverAContinuo){ clearTimeout(volverAContinuo); volverAContinuo = null; }
+  topesZoom = null; zoomActual = 1; modosFoco = [];
+  $("zoom").classList.add("oculto");
 }
 
 async function alternarLinterna(){
@@ -1464,6 +1490,180 @@ async function alternarLinterna(){
     linternaEncendida = false;
     avisar("Esta cámara no deja encender la linterna desde el navegador.", "error");
   }
+}
+
+function nivelesZoom(capacidades){
+  if(!capacidades || !capacidades.zoom) return [];
+  const z = capacidades.zoom;
+  if(!(typeof z.min === "number" && typeof z.max === "number" && z.max > z.min)) return [];
+  const medio = z.min * 2;
+  return (medio > z.min * 1.2 && medio < z.max * 0.9) ? [z.min, medio, z.max] : [z.min, z.max];
+}
+
+function etiquetaZoom(valor, minimo){
+  const aumentos = minimo > 0 ? valor / minimo : valor;
+  const redondo = Math.round(aumentos * 10) / 10;
+  return (Number.isInteger(redondo) ? String(redondo) : numeroLegible(redondo, 1)) + "\u00d7";
+}
+
+function prepararZoom(capacidades){
+  const niveles = nivelesZoom(capacidades);
+  const caja = $("zoom");
+  caja.innerHTML = "";
+  caja.classList.toggle("oculto", niveles.length === 0);
+  if(!niveles.length){ topesZoom = null; return; }
+  topesZoom = capacidades.zoom;
+  const ajustes = (pistaVideo && typeof pistaVideo.getSettings === "function")
+                ? pistaVideo.getSettings() : {};
+  zoomActual = ajustes && ajustes.zoom ? ajustes.zoom : topesZoom.min;
+  niveles.forEach(nivel => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.textContent = etiquetaZoom(nivel, topesZoom.min);
+    boton.title = "Acercar " + boton.textContent;
+    boton.addEventListener("click", () => aplicarZoom(nivel));
+    caja.appendChild(boton);
+  });
+  marcarZoomActivo();
+}
+
+function marcarZoomActivo(){
+  const botones = Array.from($("zoom").children);
+  if(!botones.length || !topesZoom) return;
+  const valores = botones.map(b => parseFloat(b.textContent) * topesZoom.min);
+  let cerca = 0;
+  valores.forEach((valor, i) => {
+    if(Math.abs(valor - zoomActual) < Math.abs(valores[cerca] - zoomActual)) cerca = i;
+  });
+  botones.forEach((b, i) => b.classList.toggle("activo", i === cerca));
+}
+
+async function aplicarZoom(valor){
+  if(!pistaVideo || !topesZoom) return false;
+  const acotado = Math.min(topesZoom.max, Math.max(topesZoom.min, valor));
+  try{
+    await pistaVideo.applyConstraints({advanced:[{zoom:acotado}]});
+    zoomActual = acotado;
+    marcarZoomActivo();
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+
+async function ponerEnfoqueContinuo(capacidades){
+  modosFoco = (capacidades && capacidades.focusMode) || [];
+  if(modosFoco.indexOf("continuous") < 0) return false;
+  try{
+    await pistaVideo.applyConstraints({advanced:[{focusMode:"continuous"}]});
+    return true;
+  }catch(e){ return false; }
+}
+
+function intentosDeFoco(capacidades, x, y){
+  const modos = (capacidades && capacidades.focusMode) || [];
+  const intentos = [];
+  const punto = {x:x, y:y};
+  if(capacidades && "pointsOfInterest" in capacidades){
+    if(modos.indexOf("single-shot") >= 0) intentos.push({pointsOfInterest:[punto], focusMode:"single-shot"});
+    if(modos.indexOf("continuous") >= 0)  intentos.push({pointsOfInterest:[punto], focusMode:"continuous"});
+    intentos.push({pointsOfInterest:[punto]});
+  }
+  if(modos.indexOf("single-shot") >= 0) intentos.push({focusMode:"single-shot"});
+  if(modos.indexOf("continuous") >= 0)  intentos.push({focusMode:"continuous"});
+  return intentos;
+}
+
+function marcarToqueFoco(x, y){
+  const vieja = $("camara").querySelector(".toque-foco");
+  if(vieja) vieja.remove();
+  const marca = document.createElement("div");
+  marca.className = "toque-foco";
+  marca.style.left = x + "px";
+  marca.style.top  = y + "px";
+  $("camara").appendChild(marca);
+  void marca.offsetWidth;
+  marca.classList.add("animar");
+  setTimeout(() => marca.remove(), 1000);
+}
+
+async function enfocarDondeTocas(evento){
+  if(!pistaVideo || !pistaVideo.getCapabilities) return false;
+  const caja = $("video").getBoundingClientRect();
+  if(!caja.width || !caja.height) return false;
+  const x = Math.min(1, Math.max(0, (evento.clientX - caja.left) / caja.width));
+  const y = Math.min(1, Math.max(0, (evento.clientY - caja.top)  / caja.height));
+  const capacidades = pistaVideo.getCapabilities();
+  const intentos = intentosDeFoco(capacidades, x, y);
+  if(!intentos.length) return false;
+  marcarToqueFoco(evento.clientX - caja.left, evento.clientY - caja.top);
+  for(const intento of intentos){
+    try{
+      await pistaVideo.applyConstraints({advanced:[intento]});
+      if(intento.focusMode === "single-shot"){
+        if(volverAContinuo) clearTimeout(volverAContinuo);
+        volverAContinuo = setTimeout(() => {
+          volverAContinuo = null;
+          if(pistaVideo && modosFoco.indexOf("continuous") >= 0){
+            pistaVideo.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(() => {});
+          }
+        }, 4000);
+      }
+      return true;
+    }catch(e){ /* la siguiente */ }
+  }
+  const sobrante = $("camara").querySelector(".toque-foco");
+  if(sobrante) sobrante.remove();
+  return false;
+}
+
+let pellizcoInicial = 0, zoomAlPellizcar = 1;
+const FRENO_PELLIZCO = 60;   // ms entre peticiones a la camara
+let ultimoPellizco = 0, zoomPendiente = null, esperaPellizco = null;
+
+function distanciaDedos(toques){
+  const dx = toques[0].clientX - toques[1].clientX;
+  const dy = toques[0].clientY - toques[1].clientY;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function zoomDelPellizco(inicial, ahora, zoomDePartida, topes){
+  if(!topes || !(inicial > 0)) return zoomDePartida;
+  const valor = zoomDePartida * (ahora / inicial);
+  return Math.min(topes.max, Math.max(topes.min, valor));
+}
+
+function empezarPellizco(evento){
+  if(evento.touches.length !== 2 || !topesZoom) return;
+  pellizcoInicial = distanciaDedos(evento.touches);
+  zoomAlPellizcar = zoomActual;
+}
+
+function seguirPellizco(evento){
+  if(evento.touches.length !== 2 || !topesZoom || !pellizcoInicial) return;
+  evento.preventDefault();
+  pedirZoom(zoomDelPellizco(pellizcoInicial, distanciaDedos(evento.touches),
+                            zoomAlPellizcar, topesZoom));
+}
+
+function pedirZoom(valor){
+  const ahora = Date.now();
+  if(ahora - ultimoPellizco >= FRENO_PELLIZCO){
+    ultimoPellizco = ahora;
+    aplicarZoom(valor);
+    return;
+  }
+  zoomPendiente = valor;
+  if(esperaPellizco) return;
+  esperaPellizco = setTimeout(() => {
+    esperaPellizco = null;
+    ultimoPellizco = Date.now();
+    if(zoomPendiente !== null){ aplicarZoom(zoomPendiente); zoomPendiente = null; }
+  }, FRENO_PELLIZCO - (ahora - ultimoPellizco));
+}
+
+function terminarPellizco(evento){
+  if(evento.touches.length < 2) pellizcoInicial = 0;
 }
 
 async function prepararDetector(){
@@ -1528,10 +1728,7 @@ function aceptarLectura(serie, formato, esManual){
   $("campo-nota").classList.add("oculto");
   $("bt-nota").classList.remove("oculto");
   $("bt-nota").textContent = "Añadir nota";
-  const siguiente = pasoSiguiente(estado.proyecto, "serie");
-  if(siguiente === "sitio") prepararPantallaSitio();
-  if(siguiente === "fotos") prepararPantallaFotos();
-  mostrar(siguiente);
+  mostrar(pasoSiguiente(estado.proyecto, "serie"));
 }
 
 let vigilanteGPS = null;
@@ -3232,6 +3429,62 @@ async function lanzarPruebas(){
     ok: String(esperado) === String(obtenido)
   });
 
+  comprobar("sin zoom en la camara, ningun boton", 0, nivelesZoom({}).length);
+  comprobar("zoom que no da de si, ningun boton", 0, nivelesZoom({zoom:{min:1,max:1}}).length);
+  comprobar("zoom corto, dos botones", "1,1.5", nivelesZoom({zoom:{min:1,max:1.5}}).join(","));
+  comprobar("zoom largo, tres botones", "1,2,8", nivelesZoom({zoom:{min:1,max:8}}).join(","));
+  comprobar("camara que empieza en 0.5", "0.5,1,5", nivelesZoom({zoom:{min:0.5,max:5}}).join(","));
+  comprobar("el boton dice los aumentos", "2\u00d7", etiquetaZoom(2, 1));
+  comprobar("aumentos con decimal, y con punto", "7.9\u00d7", etiquetaZoom(7.9, 1));
+  comprobar("el minimo de la camara es el 1x", "1\u00d7", etiquetaZoom(0.5, 0.5));
+  comprobar("aumentos sobre un minimo que no es 1", "4\u00d7", etiquetaZoom(2, 0.5));
+  const topesDePrueba = {min:1, max:8};
+  comprobar("separar los dedos acerca", 2, zoomDelPellizco(100, 200, 1, topesDePrueba));
+  comprobar("juntarlos aleja", 2, zoomDelPellizco(200, 100, 4, topesDePrueba));
+  comprobar("no se pasa del tope de la camara", 8, zoomDelPellizco(100, 900, 1, topesDePrueba));
+  comprobar("no baja del minimo", 1, zoomDelPellizco(900, 100, 2, topesDePrueba));
+  comprobar("sin camara con zoom, el pellizco no hace nada", 3, zoomDelPellizco(100, 200, 3, null));
+  comprobar("la distancia entre dos dedos", 5,
+    distanciaDedos([{clientX:0,clientY:0},{clientX:3,clientY:4}]));
+  comprobar("el freno del pellizco deja pasar el primero", true,
+    Date.now() - ultimoPellizco >= FRENO_PELLIZCO);
+  const focoCompleto = intentosDeFoco(
+    {pointsOfInterest:1, focusMode:["continuous","single-shot"]}, 0.5, 0.25);
+  comprobar("con punto de interes, el primer intento lo lleva", true,
+    !!(focoCompleto[0].pointsOfInterest && focoCompleto[0].pointsOfInterest[0].y === 0.25));
+  comprobar("y el ultimo recurso es solo reenfocar", "continuous",
+    focoCompleto[focoCompleto.length - 1].focusMode);
+  comprobar("camara sin punto de interes: solo reenfocar", 1,
+    intentosDeFoco({focusMode:["continuous"]}, 0.5, 0.5).length);
+  comprobar("camara que no deja tocar el enfoque", 0,
+    intentosDeFoco({}, 0.5, 0.5).length);
+  const zoomGuardado = {topes: topesZoom, valor: zoomActual};
+  prepararZoom({zoom:{min:1, max:8}});
+  comprobar("salen los tres botones de zoom", 3, $("zoom").children.length);
+  comprobar("la barra de zoom se ve", false, $("zoom").classList.contains("oculto"));
+  comprobar("empieza marcado el 1x", "1\u00d7", $("zoom").querySelector(".activo").textContent);
+  zoomActual = 7; marcarZoomActivo();
+  comprobar("con el pellizco se marca el salto mas cercano", "8\u00d7",
+    $("zoom").querySelector(".activo").textContent);
+  prepararZoom({});
+  comprobar("camara sin zoom: la barra se esconde", true, $("zoom").classList.contains("oculto"));
+  comprobar("y no deja botones sueltos", 0, $("zoom").children.length);
+  topesZoom = zoomGuardado.topes; zoomActual = zoomGuardado.valor;
+  if(pistaVideo && pistaVideo.getCapabilities) prepararZoom(pistaVideo.getCapabilities());
+
+  comprobar("mostrar() prepara la pantalla de fotos", true,
+    /prepararPantallaFotos\(\)/.test(mostrar.toString()));
+  const fotosGuardado = {lectura: estado.lectura, sitio: estado.sitio};
+  estado.lectura = {serie:"MOD-X-9", manual:false}; estado.sitio = {codigo:"1-2-3"};
+  prepararPantallaFotos();
+  comprobar("la tira dice de que modulo son las fotos", "MOD-X-9", $("fotos-serie").textContent);
+  comprobar("y donde esta", "1-2-3", $("fotos-sitio").textContent);
+  estado.lectura = null; estado.sitio = null;
+  prepararPantallaFotos();
+  comprobar("sin serie, la tira se queda limpia", "", $("fotos-serie").textContent);
+  comprobar("y sin localizacion tampoco arrastra la anterior", "", $("fotos-sitio").textContent);
+  estado.lectura = fotosGuardado.lectura; estado.sitio = fotosGuardado.sitio;
+
   const guardado = {
     proyecto: estado.proyecto, registros: estado.registrosCache, ultimo: estado.ultimo,
     casuisticas: estado.casuisticas, lectura: estado.lectura, sitio: estado.sitio,
@@ -3731,9 +3984,7 @@ function textoAcerca(){
 }
 
 function seguirDesde(paso){
-  const siguiente = pasoSiguiente(estado.proyecto, paso);
-  if(siguiente === "fotos") prepararPantallaFotos();
-  mostrar(siguiente);
+  mostrar(pasoSiguiente(estado.proyecto, paso));
 }
 
 function prepararPantallaFotos(){
@@ -3804,6 +4055,11 @@ function conectarEventos(){
   });
   $("manual-serie").addEventListener("keydown", (e) => { if(e.key === "Enter") $("bt-manual-ok").click(); });
   $("bt-linterna").addEventListener("click", alternarLinterna);
+  $("video").addEventListener("click", enfocarDondeTocas);
+  $("camara").addEventListener("touchstart", empezarPellizco, {passive:true});
+  $("camara").addEventListener("touchmove",  seguirPellizco,  {passive:false});
+  $("camara").addEventListener("touchend",   terminarPellizco);
+  $("camara").addEventListener("touchcancel", terminarPellizco);
   $("bt-serie-saltar").addEventListener("click", () => {
     estado.lectura = null;
     seguirDesde("serie");
